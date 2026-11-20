@@ -42,7 +42,7 @@ def wrist_only_reach(scene: Scene, q_ready, notes: dict, pressed=TRIAD, max_step
     return {"steps": np.array(steps), "error_mm": 1e3 * np.array(err), "wrist_deg": np.array(wrist)}
 
 
-def run(scene: Scene, steps: int = 7, pressed: tuple[str, ...] = TRIAD) -> list[TaskResult]:
+def run(scene: Scene, steps: int = 7, pressed: tuple[str, ...] = TRIAD, t_return: float = 0.80) -> list[TaskResult]:
     notes0 = DEFAULT_NOTES
     notes1 = {f: scene.kb.transpose(n, steps) for f, n in notes0.items()}
     q_ready = scene.ready_posture(notes0)
@@ -62,6 +62,7 @@ def run(scene: Scene, steps: int = 7, pressed: tuple[str, ...] = TRIAD) -> list[
              ("jump", q_fly, path),
              (ph2, qs2, scene.const_base(len(qs2), b1))]
     res = scene.assemble(f"task4_octave_jump_{steps}", parts)
+    res = scene.return_to_ready(res, q_ready=q_ready, base_ready=b0, duration=t_return)   # before the metrics: they cover the whole run
 
     tips = scene.tip_traj(res)
     names = list(scene.robot.branches)
@@ -72,6 +73,7 @@ def run(scene: Scene, steps: int = 7, pressed: tuple[str, ...] = TRIAD) -> list[
                for f in notes0)
     reach = wrist_only_reach(scene, q_ready, notes0, pressed)
     ok = reach["error_mm"] < 0.1
+    n_ok = len(ok) if ok.all() else int(np.argmin(ok))        # contiguous: steps 0 .. n_ok-1 are all reachable
     res.metrics = {
         **scene.common_metrics(res),
         "jump_distance_mm": 1e3 * d_y,
@@ -80,9 +82,8 @@ def run(scene: Scene, steps: int = 7, pressed: tuple[str, ...] = TRIAD) -> list[
         "carriage_peak_accel_m_s2": float(a.max()),
         "landing_error_mm": 1e3 * float(land),
         "min_tip_height_in_flight_mm": float(1e3 * tips[fly][:, :, 2].min()),
-        "wrist_only_max_reachable_steps": int(reach["steps"][ok].max() if ok.any() and ok[0] else 0),
+        "wrist_only_max_reachable_steps": max(n_ok - 1, 0),
     }
     res.extras.update(reach_steps=reach["steps"], reach_error_mm=reach["error_mm"], reach_wrist_deg=reach["wrist_deg"],
                       notes0=notes0, notes1=notes1, pressed=pressed, q_ready=q_ready)
-    res = scene.return_to_ready(res, q_ready=q_ready, base_ready=b0, duration=0.80)
     return [res]

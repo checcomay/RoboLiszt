@@ -63,42 +63,46 @@
     "pre_return_gap_deg": 0.15370757622407036
   },
   "task3_chord_C4E4G4": {
-    "duration_s": 1.45,
+    "duration_s": 1.945,
     "max_joint_speed_rad_s": 5.907222839329484,
     "min_joint_margin_deg": 38.51221453524291,
     "sigma_min_min": 0.03753405590760554,
     "press_error_mm": 0.07719396544078604,
     "min_hover_clearance_mm": 7.900456580787314,
-    "wrist_deviation_deg": 16.468844405448134
+    "wrist_deviation_deg": 16.468844405448134,
+    "pre_return_gap_deg": 0.14188969237873866
   },
   "task3_chord_C4E4G4_roll": {
-    "duration_s": 1.53,
+    "duration_s": 2.025,
     "max_joint_speed_rad_s": 6.397428314278841,
     "min_joint_margin_deg": 38.39079173971785,
     "sigma_min_min": 0.037241482939695654,
     "press_error_mm": 0.07656387338191056,
     "min_hover_clearance_mm": 7.901898658085334,
-    "wrist_deviation_deg": 16.545177441193875
+    "wrist_deviation_deg": 16.545177441193875,
+    "pre_return_gap_deg": 0.21917495382522262
   },
   "task3_chord_C4E4G4_wrist_assist": {
-    "duration_s": 1.45,
+    "duration_s": 1.945,
     "max_joint_speed_rad_s": 4.340400458174121,
     "min_joint_margin_deg": 46.381028671897994,
     "sigma_min_min": 0.03771515391070603,
     "press_error_mm": 0.07171949243597123,
     "min_hover_clearance_mm": -18.540766047758535,
-    "wrist_deviation_deg": 17.618356564019923
+    "wrist_deviation_deg": 17.618356564019923,
+    "pre_return_gap_deg": 0.14188971504849837
   },
   "task3_chord_C4D4E4F4G4": {
-    "duration_s": 1.45,
+    "duration_s": 1.945,
     "max_joint_speed_rad_s": 5.163913517139973,
     "min_joint_margin_deg": 46.000223369857245,
     "sigma_min_min": 0.03767880251257571,
     "press_error_mm": 0.08099395010490268,
-    "wrist_deviation_deg": 16.11285384450975
+    "wrist_deviation_deg": 16.11285384450975,
+    "pre_return_gap_deg": 0.1868564489198222
   },
   "task4_octave_jump_7": {
-    "duration_s": 3.25,
+    "duration_s": 4.045,
     "max_joint_speed_rad_s": 5.907222839329484,
     "min_joint_margin_deg": 38.510451652160825,
     "sigma_min_min": 0.037512524336420335,

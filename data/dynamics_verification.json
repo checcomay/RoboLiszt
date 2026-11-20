@@ -1,0 +1,14 @@
+{
+ "total_mass_kg": 0.42969738792436446,
+ "energy_balance": {
+  "max_abs_error_W": 8.016059492799155e-06,
+  "peak_power_W": 0.4220921049048361,
+  "relative": 1.899125664671325e-05
+ },
+ "gravity_vs_dVdq_max_abs_error_Nm": 1.8056556250201083e-11,
+ "mass_matrix": {
+  "symmetry_error": 0.0,
+  "min_eigenvalue": 6.375908342476947e-08,
+  "M_qdd_vs_RNEA_error": 2.168404344971009e-19
+ }
+}

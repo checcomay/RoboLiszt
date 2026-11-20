@@ -5,6 +5,12 @@ The hysteresis (trigger > release) prevents re-triggering from contact jitter. T
 between ``motion_depth`` and ``trigger_depth`` (crossing times are linearly interpolated between samples, so the estimate
 does not depend on the sample rate except through noise; at 200 Hz a ff press crosses this 1.7 mm in ~7 ms, i.e. ~1 sample:
 use >= 500 Hz joint states for dynamics).
+
+Robustness (v2):
+  - a key whose FIRST observed sample is already depressed >= trigger_depth (robot spawn, keys settling, node started late)
+    is taken as already pressed: no note is played and its release is silent.  Before, the first sample had t_on = t_motion,
+    the time was clamped to 0.1 ms and the note sounded at 1.7 mm / 0.1 ms = 17 m/s, velocity 127;
+  - samples whose time stamp does not increase (duplicates, out of order) are ignored: no speed can be measured from them.
 """
 from __future__ import annotations
 
@@ -40,8 +46,14 @@ class KeyPressDetector:
 
     def update(self, t: float, midi: int, key_pos: float) -> list[KeyEvent]:
         d = max(-float(key_pos), 0.0)                                   # depression [m]
-        st = self._s.setdefault(midi, {"pressed": False, "prev": (t, d), "t_mot": None})
+        st = self._s.get(midi)
+        if st is None:                                                  # first sample of this key
+            already = d >= self.trig                                    # seen already pressed: silent, no note
+            self._s[midi] = {"pressed": already, "silent": already, "prev": (t, d), "t_mot": None}
+            return []
         t0, d0 = st["prev"]
+        if t <= t0:                                                     # time not increasing: nothing can be measured
+            return []
         ev: list[KeyEvent] = []
         if not st["pressed"]:
             if d <= self.mot:
@@ -56,7 +68,10 @@ class KeyPressDetector:
                 ev.append(KeyEvent(t_on, midi, True, midi_velocity_from_speed(speed, self.vmin, self.vmax), speed))
                 st["pressed"], st["t_mot"] = True, None
         elif d <= self.rel:
-            ev.append(KeyEvent(self._cross(t0, d0, t, d, self.rel) if d0 > self.rel else t, midi, False))
+            if st["silent"]:
+                st["silent"] = False                                    # release of a key that never sounded: no event
+            else:
+                ev.append(KeyEvent(self._cross(t0, d0, t, d, self.rel) if d0 > self.rel else t, midi, False))
             st["pressed"] = False
         st["prev"] = (t, d)
         return ev

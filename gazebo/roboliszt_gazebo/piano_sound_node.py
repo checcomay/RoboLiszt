@@ -9,7 +9,7 @@ piano. Backends: `sounddevice` (pip install sounddevice, needs PortAudio), `apla
 even when Gazebo runs slower than real time: realtime backends sound at WALL-clock time, so with --rtf 0.25 the notes are
 spaced 4x farther apart than in simulation). Dynamics need joint states at >= 500 Hz (ros2_control update_rate).
 
-Added: presses during the first `warmup_s` seconds of simulated time (robot spawn, keys settling) and presses faster than
+Added: presses during the first `warmup_s` seconds of simulated time (default 0 = off; the cause of the start-up notes is fixed in detector.py) and presses faster than
 `max_speed` m/s (numerical artefacts: a finger presses at <= 0.2 m/s) are ignored and reported as warnings.
 """
 import os
@@ -37,7 +37,7 @@ class PianoSound(Node):
         self.declare_parameter("backend", "sounddevice")
         self.declare_parameter("out", "piano_session.wav")
         self.declare_parameter("key_topic", "/world/piano_world/model/piano/joint_state")
-        self.declare_parameter("warmup_s", 10.0)
+        self.declare_parameter("warmup_s", 0.0)
         self.declare_parameter("max_speed", 1.0)
         cfg = load_yaml(default_config_path())
         s = cfg["sound"]
