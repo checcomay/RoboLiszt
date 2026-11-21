@@ -1,65 +1,54 @@
-"""Sound of the Python task trajectories (no Gazebo): fingertip height over each key -> key depression -> detector -> events.
-
-Point-contact model of the task planner: a fingertip (TCP) at x within a key, z < 0 presses the white key under it by -z
-(clipped to the 8 mm travel). Task 5 files (task5rb_*.npz) carry the tip height in ``x_z`` and play E4 only.
-"""
+"""Unified offline piano pipeline: TaskResult (.npz) -> KeyBed (2 kHz) -> note events -> WAV."""
 from __future__ import annotations
 
 from pathlib import Path
-
 import numpy as np
 
-from hand_robot.audio.detector import KeyEvent, KeyPressDetector, pair_events
 from hand_robot.audio.synth import PianoSynth, render_events, write_wav
-from hand_robot.piano import layout as lay
+from hand_robot.piano.keybed import KeyBed, KeyBedResult
+from hand_robot.tasks.common import Scene, TaskResult
+from hand_robot.tasks.sequence import scene_for_result
 
 
-def key_depressions_from_task(scene, d) -> tuple[np.ndarray, dict[int, np.ndarray]]:
-    """-> (t, {midi: depression [m] per sample}) for a task npz (arrays t, q, base)."""
-    kb = scene.kb
-    t = np.asarray(d["t"], float)
-    dep: dict[int, np.ndarray] = {}
-    if "x_z" in d.files:                                              # task 5: single E4 key, TCP height given
-        z = np.asarray(d["x_z"], float)
-        t = t[-len(z):]
-        dep[lay.midi("E4")] = np.clip(kb.z_surface - z, 0.0, kb.press_depth)
-        return t, dep
-    q, base = np.asarray(d["q"]), np.asarray(d["base"])
-    whites = [m for m in lay.keys() if not lay.is_black(m)]
-    ky = np.array([lay.key_y(m, kb.width) for m in whites])
-    for n in range(len(t)):
-        tips = scene.robot.end_effectors(q[n])
-        for b, T in tips.items():
-            p = T[:3, 3] + base[n]
-            if p[2] >= kb.z_surface or not (kb.front_x <= p[0] <= kb.front_x + kb.depth):
-                continue
-            k = int(np.argmin(np.abs(ky - p[1])))
-            if abs(ky[k] - p[1]) <= kb.width / 2:
-                arr = dep.setdefault(whites[k], np.zeros(len(t)))
-                arr[n] = max(arr[n], min(kb.z_surface - p[2], kb.press_depth))
-    return t, dep
+def analyse_task(scene: Scene, res: TaskResult) -> tuple[KeyBed, KeyBedResult, list[dict]]:
+    """Run the 1-DOF keybed dynamics and press detector on a TaskResult."""
+    sc = scene_for_result(scene, res)
+    bed = KeyBed(sc.kb, sc.config)
+    kres = bed.run(res.t, sc.tip_traj(res))
+    return bed, kres, bed.table(kres)
 
 
-def events_from_depressions(t, dep, detector: KeyPressDetector) -> list[KeyEvent]:
-    ev: list[KeyEvent] = []
-    for n in range(len(t)):
-        for m, arr in dep.items():
-            ev += detector.update(float(t[n]), m, -float(arr[n]))
-    return sorted(ev, key=lambda e: e.t)
-
-
-def render_task_wav(scene, npz_path, wav_path=None, tail: float = 1.5):
-    d = np.load(npz_path, allow_pickle=True)
-    t, dep = key_depressions_from_task(scene, d)
-    cfg = scene.config
-    ev = events_from_depressions(t, dep, KeyPressDetector.from_config(cfg))
-    pairs = pair_events(ev)
+def render_notes_wav(
+    notes: list[tuple[float, int, int, float | None]],
+    cfg: dict,
+    wav_path: str | Path | None = None,
+    tail: float = 1.5,
+    zero_origin: bool = False,
+) -> tuple[np.ndarray, int]:
+    """Render paired note events [(t_on, midi, vel, t_off)] to float32 audio (and optionally save WAV)."""
     s = cfg["sound"]
     synth = PianoSynth(int(s["sample_rate"]), float(s["a4"]))
-    t0 = float(t[0])
-    x = render_events([(a - t0, m, v, None if b is None else b - t0) for a, m, v, b in pairs], synth,
-                      float(s["release_time"]), tail, float(s["master_gain"])) if pairs else np.zeros(1, np.float32)
+    if not notes:
+        x = np.zeros(1, np.float32)
+    else:
+        t0 = min(a for a, *_ in notes) if zero_origin else 0.0
+        shifted = [(a - t0, m, v, None if b is None else b - t0) for a, m, v, b in notes]
+        x = render_events(shifted, synth, float(s["release_time"]), tail, float(s["master_gain"]))
     if wav_path is not None:
-        Path(wav_path).parent.mkdir(parents=True, exist_ok=True)
+        wav_path = Path(wav_path)
+        wav_path.parent.mkdir(parents=True, exist_ok=True)
         write_wav(wav_path, x, synth.sr)
-    return pairs, x
+    return x, synth.sr
+
+
+def render_task_wav(
+    scene: Scene,
+    npz_path: str | Path,
+    wav_path: str | Path | None = None,
+    tail: float = 1.5,
+) -> tuple[list, np.ndarray]:
+    """Convenience entry point: .npz -> KeyBed -> WAV."""
+    res = TaskResult.load(npz_path)
+    _, kres, _ = analyse_task(scene, res)
+    x, _ = render_notes_wav(kres.notes, scene.config, wav_path=wav_path, tail=tail)
+    return kres.notes, x

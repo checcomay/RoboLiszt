@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from hand_robot.kinematics import singularity as sg
 from hand_robot.kinematics.jacobian import position_jacobian
-from hand_robot.tasks import (task1_wave, task2_single_key, task3_chord, task4_octave_jump, task5_touch)
+from hand_robot.tasks import (task1_wave, task2_single_key, task3_chord, task4_octave_jump)
 from hand_robot.tasks.common import Scene
 
 
@@ -79,11 +79,6 @@ def test_task4_octave(scene):
     assert r.metrics["landing_error_mm"] < 1.0
     assert r.metrics["carriage_peak_speed_m_s"] <= scene.carriage["max_speed"]
     assert r.metrics["wrist_only_max_reachable_steps"] < 7          # the carriage is needed
-
-
-def test_task5_force_tracking(scene):
-    for r in task5_touch.run(scene):
-        assert r.metrics["steady_error_pct"] < 10      # mean force; the RMS error is larger for mf/ff (bouncing on the key stop)
 
 
 # ---------------------------------------------------------------- dynamics, statics, URDF

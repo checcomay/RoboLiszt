@@ -128,7 +128,8 @@ def test_realtime_mixer_matches_note_on_off(synth):
 def scene():
     return Scene()
 
-
+# da eliminare (vecchio TASK 5)
+'''
 def test_task_audio_notes_and_intensity(scene):
     tr = ROOT / "data" / "trajectories"
     import tempfile
@@ -142,3 +143,4 @@ def test_task_audio_notes_and_intensity(scene):
     assert sorted(m for _, m, _, _ in p) == [60, 64, 67, 72, 76, 79]
     vel = [render_task_wav(scene, tr / f"{n}.npz")[0][0][2] for n in ("task5rb_pp", "task5rb_mf", "task5rb_ff_tau0.25")]
     assert vel[0] < vel[1] < vel[2] and vel[2] - vel[0] > 40
+'''

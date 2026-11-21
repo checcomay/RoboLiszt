@@ -25,7 +25,7 @@ class DynamicsModel:
 
     def mass_matrix(self, q: np.ndarray) -> np.ndarray:
         self.robot.validate_q(q)
-        return self.inertia * np.eye(20)
+        return self.inertia * np.eye(self.robot.N_JOINTS)
 
     def coriolis(self, q: np.ndarray, qd: np.ndarray) -> np.ndarray:
         self.robot.validate_q(q)
@@ -57,7 +57,7 @@ class DynamicsModel:
         qd = self.robot.validate_q(qd)
         tau = self.robot.validate_q(tau)
 
-        tau_ext = np.zeros(20)
+        tau_ext = np.zeros(self.robot.N_JOINTS)
         for branch, force in (external_forces or {}).items():
             tau_ext += self.external_joint_torque(q, branch, force)
 

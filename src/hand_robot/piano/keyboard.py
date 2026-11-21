@@ -35,6 +35,8 @@ class Keyboard:
         self.k_key = float(p.get("key_stiffness", 300.0))
         self.c_key = float(p.get("key_damping", 5.0))
         self.k_stop = float(p.get("key_stop_stiffness", 8000.0))
+        self.mirror = bool(p.get("mirror", False))
+        self.pitch_sign = -1.0 if self.mirror else 1.0
 
     # ----------------------------------------------------------------- notes
     @staticmethod
@@ -55,7 +57,7 @@ class Keyboard:
 
     # -------------------------------------------------------------- geometry
     def key_y(self, note: str) -> float:
-        return (self.white_index(note) - self.white_index("C4")) * self.width
+        return self.pitch_sign * (self.white_index(note) - self.white_index("C4")) * self.width
 
     def x_for(self, finger: str | None = None) -> float:
         return self.press_x_by_finger.get(finger, self.press_x) if finger else self.press_x
@@ -80,12 +82,16 @@ class Keyboard:
         return b
 
     # --------------------------------------------------------------- contact
+    def key_resistance(self, depth: float, speed_down: float) -> float:
+        """Restoring force (spring + damper + bottom stop) for depression depth [m] and downward speed [m/s]."""
+        f = self.k_key * depth + self.c_key * speed_down
+        if depth > self.press_depth:
+            f += self.k_stop * (depth - self.press_depth)
+        return float(f)
+
     def contact_force(self, z: float, vz: float) -> float:
         """Normal force (>= 0) of a key on a fingertip at height z moving with vz."""
-        d = self.z_surface - z                  # penetration
+        d = self.z_surface - z
         if d <= 0.0:
             return 0.0
-        f = self.k_key * d + self.c_key * (-vz)      # spring + damper (vz < 0 while pressing)
-        if d > self.press_depth:
-            f += self.k_stop * (d - self.press_depth)
-        return max(f, 0.0)
+        return max(self.key_resistance(d, -vz), 0.0)

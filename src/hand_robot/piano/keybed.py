@@ -19,6 +19,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from hand_robot.audio.detector import KeyPressDetector, pair_events
+from hand_robot.piano import layout as lay
 
 WHITE_NAMES = [f"{n}{o}" for o in range(2, 7) for n in "CDEFGAB"]
 
@@ -41,17 +42,16 @@ class KeyBedResult:
 
 
 class KeyBed:
-    def __init__(self, kb, midi_of, cfg: dict, params: KeyBedParams | None = None):
-        """kb: Keyboard (width, front_x, depth, press_depth, z_surface, key_y(note), white_index(note), k_key, c_key);
-        midi_of: note name -> MIDI number; cfg: robot.yaml dict (sound.* thresholds)."""
+    def __init__(self, kb, cfg: dict, params: KeyBedParams | None = None, midi_of=None):
+        """kb: Keyboard; cfg: robot.yaml dict (sound.* thresholds)."""
+        midi_fn = lay.midi if midi_of is None else midi_of
         self.kb, self.cfg, self.p = kb, cfg, params or KeyBedParams()
-        self.k, self.c = float(kb.k_key), float(kb.c_key)
-        self.k_stop = float(cfg["piano"].get("key_stop_stiffness", 8000.0))
         self.d_max = float(kb.press_depth)
         self.w = float(kb.width)
         self.x0, self.x1 = float(kb.front_x), float(kb.front_x + kb.depth)
         self.y_ref, self.wi_ref = float(kb.key_y("C4")), int(kb.white_index("C4"))
-        self.by_wi = {int(kb.white_index(n)): (n, int(midi_of(n))) for n in WHITE_NAMES}
+        self.by_wi = {int(kb.white_index(n)): (n, int(midi_fn(n))) for n in WHITE_NAMES}
+        self.sign = float(getattr(kb, "pitch_sign", 1.0))  # -1: mirrored keyboard (left hand)
 
     # ------------------------------------------------------------------------------------------ simulation
     def run(self, t, tips) -> KeyBedResult:
@@ -61,7 +61,7 @@ class KeyBed:
         P = PchipInterpolator(t, tips.reshape(len(t), -1), axis=0)(tf).reshape(len(tf), tips.shape[1], 3)
         x, y, z = P[..., 0], P[..., 1], P[..., 2]
         inx = (x >= self.x0 - self.p.x_margin) & (x <= self.x1 + self.p.x_margin)
-        wi = self.wi_ref + np.rint((y - self.y_ref) / self.w).astype(int)
+        wi = self.wi_ref + (self.sign * np.rint((y - self.y_ref) / self.w)).astype(int)
         d_tip = np.where(inx, np.clip(self.kb.z_surface - z, 0.0, None), 0.0)          # (T, F) penetration below the key top
         res = KeyBedResult(tf, {}, {}, {})
         touched = sorted({int(k) for k in np.unique(wi[d_tip > 0.0]) if int(k) in self.by_wi})
@@ -84,13 +84,13 @@ class KeyBed:
         d, v = 0.0, 0.0
         depth, force = np.zeros(n), np.zeros(n)
         for i in range(n):
-            f_free = -self.k * d - self.c * v - (self.k_stop * (d - self.d_max) if d > self.d_max else 0.0)
-            v_new = v + f_free / m * dt
+            f_free = -self.kb.key_resistance(d, v)
+            v_new = v + (f_free / m) * dt
             d_new = d + v_new * dt
-            if d_new < d_tip[i]:                                   # the fingertip pushes the key: kinematic contact
+            if d_new < d_tip[i]:  # fingertip pushes the key: kinematic contact
                 v_new = (d_tip[i] - d_tip[i - 1]) / dt if i else 0.0
                 d_new = d_tip[i]
-                force[i] = max(self.k * d_new + self.c * v_new + (self.k_stop * (d_new - self.d_max) if d_new > self.d_max else 0.0), 0.0)
+                force[i] = max(self.kb.key_resistance(d_new, v_new), 0.0)
             if d_new < 0.0:
                 d_new, v_new = 0.0, 0.0
             d, v = d_new, v_new

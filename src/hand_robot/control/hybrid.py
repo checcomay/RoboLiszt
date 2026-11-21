@@ -1,25 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
+from hand_robot.control.common import APPROACH, FORCE, RETRACT, TouchProfile
 from hand_robot.kinematics.jacobian import position_jacobian
 from hand_robot.planning.trajectory import quintic
 
 APPROACH, FORCE, RETRACT = 0, 1, 2
-
-
-@dataclass
-class TouchProfile:
-    """How the key is touched: approach speed sets the 'dynamics' (loudness), force the hold level."""
-    name: str
-    v_approach: float      # m/s, descent speed before contact
-    f_hold: float          # N, desired normal force once in contact
-    t_attack: float        # s, force ramp-up after contact
-    t_hold: float = 0.25   # s
-    t_release: float = 0.15
-    v_retract: float = 0.10
 
 
 class HybridTouchController:

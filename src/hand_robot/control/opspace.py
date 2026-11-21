@@ -19,7 +19,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from hand_robot.control.hybrid import APPROACH, FORCE, RETRACT, TouchProfile
+from hand_robot.control.common import (actuator_limits, opspace_matrices, nullspace_posture_torque, clamp_torque,
+                                       APPROACH, FORCE, RETRACT, TouchProfile)
 from hand_robot.dynamics.reduced import ReducedRigidBody
 from hand_robot.planning.trajectory import quintic
 
@@ -59,10 +60,7 @@ class OperationalSpaceTouchController:
         self.q_ref = np.asarray(q_ref_a, float)
         self.xy_ref = np.asarray(xy_ref, float)
         self.z_hover, self.z_floor, self.p = z_hover, z_floor, profile
-        act = config["actuators"]
-        tw = float(act["tau_max_wrist"]) if tau_max_wrist is None else float(tau_max_wrist)
-        tf = float(act["tau_max_finger"]) if tau_max_finger is None else float(tau_max_finger)
-        self.tau_max = np.array([tw if j in (1, 2) else tf for j in model.active])
+        self.tau_max = actuator_limits(model, config, tau_max_finger, tau_max_wrist)
         self.comp = 1.0 - self.g.model_mismatch
         self.reset()
 
@@ -112,9 +110,7 @@ class OperationalSpaceTouchController:
             self.z_ref = min(self.z_ref + vz_ref * dt, self.z_hover)
 
         # operational-space inertia, dynamically consistent null space
-        Minv = np.linalg.inv(M)
-        Lam = np.linalg.inv(J @ Minv @ J.T + 1e-9 * np.eye(3))
-        Jbar = Minv @ J.T @ Lam
+        Lam, Jbar = opspace_matrices(M, J)
 
         # motion loops (acceleration commands)
         e_pos = np.array([self.xy_ref[0] - pos[0], self.xy_ref[1] - pos[1], self.z_ref - pos[2]])
@@ -135,23 +131,20 @@ class OperationalSpaceTouchController:
             F_xy = Lam[:2, :2] @ a_cmd[:2]
             F = np.array([F_xy[0], F_xy[1], -f_down - g.c_force * v[2]])
 
-        # null-space posture (acceleration units, scaled by M)
-        a0 = g.wn_post ** 2 * (self.q_ref - qa) - 2 * g.zeta_post * g.wn_post * qd
-        tau_null = (np.eye(m.n) - J.T @ Jbar.T) @ (M @ a0)
+            # null-space posture (acceleration units, scaled by M)
+            tau_null = nullspace_posture_torque(M, J, Jbar, qa, qd, self.q_ref, g.wn_post, g.zeta_post)
+            tau, saturated = clamp_torque(self.comp * hg + J.T @ F + tau_null, self.tau_max)
 
-        tau = self.comp * hg + J.T @ F + tau_null
-        sat = np.abs(tau) > self.tau_max
-        tau = np.clip(tau, -self.tau_max, self.tau_max)
-        self.n_steps += 1
-        if sat.any():
-            self.n_sat += 1
-        else:                                       # anti-windup: integrate only when no actuator saturates
-            self.ipos[:2] = np.clip(self.ipos[:2] + e_pos[:2] * dt, -0.05, 0.05)
-            if in_force:
-                self.integ_f = float(np.clip(self.integ_f + err_f * dt, -3.0, 3.0))
-                self.ipos[2] = 0.0
-            else:
-                self.ipos[2] = float(np.clip(self.ipos[2] + e_pos[2] * dt, -0.05, 0.05))
-        for key, val in (("mode", self.mode), ("z_ref", self.z_ref), ("F_des", F_des), ("sat", bool(sat.any()))):
-            self.log[key].append(val)
-        return tau
+            self.n_steps += 1
+            if saturated:
+                self.n_sat += 1
+            else:  # anti-windup: integrate only when no actuator saturates
+                self.ipos[:2] = np.clip(self.ipos[:2] + e_pos[:2] * dt, -0.05, 0.05)
+                if in_force:
+                    self.integ_f = float(np.clip(self.integ_f + err_f * dt, -3.0, 3.0))
+                    self.ipos[2] = 0.0
+                else:
+                    self.ipos[2] = float(np.clip(self.ipos[2] + e_pos[2] * dt, -0.05, 0.05))
+            for key, val in (("mode", self.mode), ("z_ref", self.z_ref), ("F_des", F_des), ("sat", saturated)):
+                self.log[key].append(val)
+            return tau

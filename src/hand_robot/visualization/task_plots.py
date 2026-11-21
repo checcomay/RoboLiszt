@@ -104,7 +104,7 @@ def plot_octave(scene, res, manager):
     fig.tight_layout()
     return manager.save(fig, "task4_octave_jump", "tasks")
 
-
+# si può rimuovere (legato al precedente task 5)
 def plot_touch(scene, results, manager):
     fig, axs = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
     for r in results:

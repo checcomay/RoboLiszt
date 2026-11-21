@@ -17,7 +17,7 @@ SOUND_ARG := $(if $(filter 1 true yes,$(SOUND)),true,false)
 gz_runner = $(PYENV); $(ROS_RUN) && ros2 run $(PKG) task_runner $(1) --rate $(RATE)
 
 .PHONY: gz-link gz-assets gz-verify gz-check-urdf gz-build gz-clean-ws gz-rebuild gz-clean-gen \
-        gz-sim gz-sim-effort gz-task5 gz-task gz-task1 gz-task2 gz-task3 gz-task3-roll gz-task4 \
+        gz-sim gz-sim-effort gz-task gz-task1 gz-task2 gz-task3 gz-task3-roll gz-task4 \
         gz-controllers gz-topics gz-record gz-kill
 
 # ------------------------------------------------------------------ asset e build
@@ -52,10 +52,6 @@ gz-sim: ## avvia Gazebo in modalita' posizione, Task 1-4 (SOUND=1 per audio)
 gz-sim-effort: ## avvia Gazebo in modalita' effort (senza avviare il tocco)
 	$(PYENV); $(ROS_RUN) && ros2 launch $(PKG) roboliszt.launch.py mode:=effort sound:=$(SOUND_ARG) sound_backend:=$(SOUND_BACKEND) sound_out:=$(SOUND_OUT)
 
-gz-task5: ## Task 5 completo in Gazebo (RTF=0.25, FINGER=..., PROFILE=pp|mf|ff)
-	$(MAKE) gz-build RTF=0.25
-	$(PYENV); $(ROS_RUN) && ros2 launch $(PKG) roboliszt.launch.py mode:=effort touch:=true finger:=$(FINGER) profile:=$(PROFILE) sound:=$(SOUND_ARG) sound_backend:=$(SOUND_BACKEND) sound_out:=$(SOUND_OUT)
-
 # ------------------------------------------------------------------ invio traiettorie (terminale 2)
 $(TRAJ)/%.npz:
 	@$(PY) scripts/run_tasks.py
@@ -89,4 +85,4 @@ gz-record: ## registra un rosbag in bag_<ora> (Ctrl-C per fermare)
 	$(ROS_RUN) && ros2 bag record -o bag_$$(date +%H%M%S) /joint_states /world/piano_world/model/piano/joint_state
 
 gz-kill: ## chiude forzatamente Gazebo e i nodi ROS 2 rimasti attivi
-	-pkill -f "gz sim"; pkill -f parameter_bridge; pkill -f robot_state_publisher; pkill -f ros2_control_node; pkill -f piano_sound_node; pkill -f task5_touch_node; true
+	-pkill -f "gz sim"; pkill -f parameter_bridge; pkill -f robot_state_publisher; pkill -f ros2_control_node; pkill -f piano_sound_node; true

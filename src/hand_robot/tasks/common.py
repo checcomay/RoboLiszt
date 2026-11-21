@@ -36,6 +36,7 @@ class TaskResult:
     phase: list[str]                   # (N,) phase label
     metrics: dict = field(default_factory=dict)
     extras: dict = field(default_factory=dict)   # task specific arrays (forces, references ...)
+    warnings: list[str] = field(default_factory=list)
 
     def save(self, path: str | Path) -> Path:
         path = Path(path)
@@ -43,6 +44,21 @@ class TaskResult:
         np.savez(path, t=self.t, q=self.q, base=self.base, phase=np.array(self.phase),
                  **{f"x_{k}": v for k, v in self.extras.items() if isinstance(v, np.ndarray)})
         return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> "TaskResult":
+        path = Path(path)
+        with np.load(path, allow_pickle=True) as d:
+            extras = {k[2:]: d[k] for k in d.files if k.startswith("x_")}
+            phase = [str(p) for p in d["phase"]] if "phase" in d.files else []
+            return cls(
+                name=path.stem,
+                t=d["t"],
+                q=d["q"],
+                base=d["base"],
+                phase=phase,
+                extras=extras,
+            )
 
 
 class Scene:
@@ -92,7 +108,7 @@ class Scene:
 
     def ik_series(self, targets_t: list[dict], q0, base_t: np.ndarray, **kw) -> np.ndarray:
         """Warm-started IK sample by sample: targets_t[k] = {branch: world xyz}, base_t[k] = carriage."""
-        qs, q = np.zeros((len(targets_t), 20)), np.asarray(q0, float).copy()
+        qs, q = np.zeros((len(targets_t), self.robot.N_JOINTS)), np.asarray(q0, float).copy()
         for k, tg in enumerate(targets_t):
             res = self.solve_robust(tg, q, base_t[k], **kw)
             if not res.success:
@@ -159,35 +175,30 @@ class Scene:
                 tg[FINGERS[f]] = np.array([x, y, z])
             targets.append(tg)
         base_t = np.tile(np.asarray(base, float), (len(t), 1))
+
+        n_j = self.robot.N_JOINTS
+        w = np.ones(n_j)
+        w[:2] = wrist_weight
+        ik_kw = dict(weights=w, q_rest=np.asarray(q0, float), k_null=0.2)
+
         if mode in ("finger_only", "wrist_assist"):
-            # only the pressed fingers move (plus the wrist in 'wrist_assist'); everything else is frozen at q0
             moving = {j for f in pressed for j in self.robot.branches[FINGERS[f]]}
             if mode == "wrist_assist":
                 moving |= {1, 2}
-            locked = tuple(j for j in range(1, 21) if j not in moving)
+            locked = tuple(j for j in range(1, n_j + 1) if j not in moving)
             targets = [{FINGERS[f]: tg[FINGERS[f]] for f in pressed} for tg in targets]
-            w = np.ones(20)
-            w[:2] = wrist_weight
-            qs = self.ik_series(targets, q0, base_t, locked=locked, weights=w, q_rest=np.asarray(q0, float), k_null=0.2)
+            qs = self.ik_series(targets, q0, base_t, locked=locked, **ik_kw)
         elif mode == "floor":
-            # pressed fingers: hard tasks. The others are free but must stay above the keys
-            # (unilateral constraint tip z >= floor), so they follow the wrist without touching a key.
-            w = np.ones(20)
-            w[:2] = wrist_weight
             for f in notes:
                 if f not in pressed:
                     for j in self.robot.branches[FINGERS[f]]:
                         w[j - 1] = w_other
             floors = {FINGERS[f]: kb.z_surface + floor_height for f in notes if f not in pressed}
             targets = [{FINGERS[f]: tg[FINGERS[f]] for f in pressed} for tg in targets]
-            qs = self.ik_series(targets, q0, base_t, weights=w, q_rest=np.asarray(q0, float), k_null=0.2,
-                                floors=floors)
+            qs = self.ik_series(targets, q0, base_t, floors=floors, **ik_kw)
         else:
-            w = np.ones(20)
-            w[:2] = wrist_weight
             tw = self.play_weights(notes, pressed, w_hover)
-            qs = self.ik_series(targets, q0, base_t, weights=w, q_rest=np.asarray(q0, float), k_null=0.2,
-                                task_weights=tw, min_iterations=25)
+            qs = self.ik_series(targets, q0, base_t, task_weights=tw, min_iterations=25, **ik_kw)
         return qs, [phase_of(tk) for tk in t]
 
     # ------------------------------------------------------------ ready pose
@@ -215,12 +226,12 @@ class Scene:
         notes = notes or {"thumb": "C4", "index": "D4", "middle": "E4", "ring": "F4", "little": "G4"}
         base = self.base_home if base is None else base
         tg = self.hover_targets(notes)
-        q = np.zeros(20)
+        q = np.zeros(self.robot.N_JOINTS)
         locked = ()
         if wrist is not None:                                # wrist frozen at a chosen posture (rad)
             q[0], q[1] = wrist
             locked = (1, 2)
-        w = np.ones(20)
+        w = np.ones(self.robot.N_JOINTS)
         w[:2] = wrist_cost                                   # cheap wrist: the palm is pitched down over the keys
         for _ in range(3):                                   # a few restarts help the 5-finger problem
             res = self.solve(tg, q, base, weights=w, q_rest=q_comfort, k_null=k_null, max_iterations=600, step=0.6, locked=locked)
@@ -303,7 +314,7 @@ class Scene:
 
 def comfort_posture(scene: "Scene", wrist_pitch_deg: float = 10.0, flex_deg: float = -30.0) -> np.ndarray:
     """Relaxed hand: wrist slightly pitched down, fingers gently curved (used as null-space target)."""
-    q = np.zeros(20)
+    q = np.zeros(scene.robot.N_JOINTS)
     q[1] = np.deg2rad(wrist_pitch_deg)
     for name, br in scene.robot.branches.items():
         if name != "finger_5":

@@ -48,11 +48,6 @@ def _setup(context):
     spawners = [Node(package="controller_manager", executable="spawner", output="screen",
                      arguments=[c, "--controller-manager", "/controller_manager"]) for c in ctrls]
     actions = [gz, rsp, bridge, TimerAction(period=3.0, actions=[spawn]), TimerAction(period=8.0, actions=spawners)]
-    if mode == "effort" and LaunchConfiguration("touch").perform(context) == "true":
-        actions.append(TimerAction(period=12.0, actions=[Node(
-            package="roboliszt_gazebo", executable="task5_touch_node", output="screen",
-            parameters=[{"use_sim_time": True, "finger": LaunchConfiguration("finger").perform(context),
-                         "profile": LaunchConfiguration("profile").perform(context)}])]))
     if LaunchConfiguration("sound").perform(context) == "true":
         actions.append(Node(package="roboliszt_gazebo", executable="piano_sound_node", output="screen",
                             parameters=[{"use_sim_time": True, "backend": LaunchConfiguration("sound_backend").perform(context),
@@ -63,7 +58,6 @@ def _setup(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("mode", default_value="position", description="position | effort"),
-        DeclareLaunchArgument("touch", default_value="false", description="start task5_touch_node (effort mode)"),
         DeclareLaunchArgument("sound", default_value="true", description="start piano_sound_node (note = key, loudness = key speed)"),
         DeclareLaunchArgument("sound_backend", default_value="aplay", description="sounddevice | aplay | wav"),
         DeclareLaunchArgument("sound_out", default_value="piano_session.wav", description="output file of the wav backend"),

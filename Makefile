@@ -32,9 +32,10 @@ help:
 	  /^##@ / {printf "\n\033[1;36m%s\033[0m\n", substr($$0, 5)} \
 	  /^[a-zA-Z0-9_.-]+:.*## / {printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo ""
-	@echo "Variabili principali:"
-	@echo "  PY=$(PY)  FINGER=$(FINGER)  FILE=$(FILE)"
-	@echo "  FPS=$(FPS)  VIEWS=$(VIEWS)  RTF=$(RTF)  PROFILE=$(PROFILE)  SOUND=$(SOUND)  SOUND_BACKEND=$(SOUND_BACKEND)"
+		@echo "Variabili principali:"
+		@echo "  PY=$(PY)  TASK=$(TASK)  FINGER=$(FINGER)  HAND=$(HAND)  FILE=$(FILE)"
+		@echo "  FPS=$(FPS)  STEP=$(STEP)  VIEWS=$(VIEWS)  DPI=$(DPI)  TMIN=$(TMIN)  TMAX=$(TMAX)"
+		@echo "  NO_AUDIO=$(NO_AUDIO)  NO_TRACE=$(NO_TRACE)  NO_VARIANTS=$(NO_VARIANTS)  WIN=$(WIN)"
 
 ##@ Ambiente
 setup: ## crea .venv e installa le dipendenze Python
