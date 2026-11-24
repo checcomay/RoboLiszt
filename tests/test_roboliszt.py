@@ -102,6 +102,9 @@ def test_virtual_work_duality(scene):
 
 
 def test_urdf_matches_dh_model():
+    urdf = Path(__file__).resolve().parents[1] / "gazebo" / "urdf" / "roboliszt.urdf"
+    if not urdf.exists():
+        pytest.skip("Gazebo URDF not generated (run 'make gz-assets')")
     import importlib.util
     spec = importlib.util.spec_from_file_location("verify_urdf", Path(__file__).resolve().parents[1] / "gazebo" / "verify_urdf.py")
     mod = importlib.util.module_from_spec(spec)

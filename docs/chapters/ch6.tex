@@ -1,18 +1,19 @@
 \chapter{Validazione sperimentale e risultati}
 \label{ch:risultati}
 
-In questo capitolo si presentano e si analizzano i dati raccolti durante l'esecuzione dei task pianistici all'interno dell'ambiente di simulazione. La valutazione si concentra inizialmente sull'accuratezza cinematica degli algoritmi, quantificando gli errori di posizionamento dei polpastrelli e l'efficacia dello sfruttamento della ridondanza. Successivamente, l'analisi si estende al comportamento dinamico del manipolatore, esaminando i profili delle coppie articolari generati dalla dinamica inversa e studiando le forze di reazione scambiate tra le dita e i tasti, per validare la capacità del sistema di replicare un tocco pianistico realistico.
+In questo capitolo si presentano e si analizzano i dati raccolti durante l'esecuzione dei sette task pianistici e dello studio comparativo dei controllori all'interno dell'ambiente di simulazione Python. La valutazione si concentra inizialmente sull'accuratezza cinematica, sulla regolarità delle traiettorie, sulla protezione anti-collisione e sulla copertura della suite di test automatici (Sezione~\ref{sec:val_cinematica}). Successivamente si esaminano i profili delle coppie articolari, delle potenze e dei carichi sul carrello ricavati dalla dinamica inversa su tutti i task (Sezione~\ref{sec:val_dinamica}), l'interazione cineto-statica con la tastiera (Sezione~\ref{sec:val_statica}), lo studio comparativo dei controllori di moto e forza sul modello a corpi rigidi ridotto (Sezione~\ref{sec:val_controllo}) e lo stato di integrazione con Gazebo (Sezione~\ref{sec:val_gazebo}).
 
-Tutti i risultati di questo capitolo provengono dalla simulazione in Python (simulazione cinematica e dinamica) descritta nei capitoli precedenti. La simulazione fisica in Gazebo è trattata nella Sezione~\ref{sec:val_gazebo}, che riporta lo stato delle attività senza riportare risultati non ottenuti. I parametri inerziali sono ipotesi di progetto (Tabella~\ref{tab:inertial}), per cui i valori assoluti di coppia hanno valore indicativo, mentre le proporzioni tra contributi e le tendenze sono più affidabili.
+Tutti i risultati quantitativi provengono dalle simulazioni Python descritte nei capitoli precedenti. Poiché i parametri inerziali e i limiti di coppia degli attuatori sono ipotesi di progetto (Tabella~\ref{tab:inertial}), i valori assoluti di coppia hanno valore indicativo per il dimensionamento preliminare, mentre le proporzioni tra contributi e le tendenze comparative risultano strutturalmente affidabili.
 
-\section{Validazione dei task cinematici}
+%=============================================================================================
+\section{Validazione dei task cinematici e musicali}
 \label{sec:val_cinematica}
 
-La definizione dei task e le prestazioni principali sono riportate nella Sezione~\ref{sec:ik_tasks} (Tabelle~\ref{tab:task2}, \ref{tab:task3} e~\ref{tab:summary_ik}). Qui si valida l'algoritmo di cinematica inversa con tre criteri aggiuntivi: l'errore lungo l'\emph{intera} traiettoria (non solo a fondo corsa), la regolarità dei movimenti e la robustezza su obiettivi casuali.
+La definizione dei sette task e la loro sintesi cinematica sono riportate nella Sezione~\ref{sec:ik_tasks} (Tabelle~\ref{tab:task2}, \ref{tab:task3} e~\ref{tab:summary_ik}). In questa sezione si approfondisce la validazione dell'algoritmo di cinematica inversa e del pianificatore musicale rispetto a quattro criteri: errore lungo l'\emph{intera} traiettoria, robustezza su obiettivi casuali, protezione anti-contatto/anti-collisione nei task musicali complessi e verifica tramite test automatici.
 
 \subsection{Errore di inseguimento lungo la traiettoria}
 
-L'errore è definito come distanza, a ogni campione, tra il polpastrello ottenuto con la cinematica diretta e la posizione desiderata, calcolata sui diti che suonano. La Tabella~\ref{tab:tracking} riporta le statistiche su $291$ campioni per task.
+L'errore di inseguimento è definito come la distanza euclidea, a ogni campione, tra il polpastrello calcolato con la cinematica diretta e la posizione desiderata, valutata sulle dita attive. La Tabella~\ref{tab:tracking} riporta le statistiche sui task elementari di pressione.
 
 \begin{table}[htbp]
     \centering
@@ -24,27 +25,72 @@ L'errore è definito come distanza, a ogni campione, tra il polpastrello ottenut
         Task 2: mignolo (G4) & 0,073 & 0,075 & 0,100\\
         Task 3: triade C4--E4--G4 & 0,069 & 0,072 & 0,100\\ \hline
     \end{tabular}
-    \caption{Errore di inseguimento dei polpastrelli sulla traiettoria completa (1,45~s, 291 campioni).}
+    \caption{Errore di inseguimento dei polpastrelli lungo la traiettoria completa di pressione.}
     \label{tab:tracking}
 \end{table}
 
-L'errore massimo coincide con la tolleranza $\varepsilon=0{,}1$~mm: il criterio di arresto garantisce un errore inferiore a $\varepsilon$ a ogni campione, e lo scarto tipico è di circa $0{,}07$~mm.
-Un errore di questa entità è trascurabile rispetto al raggio del polpastrello ($5{,}5$~mm) e alla larghezza del tasto ($23{,}5$~mm); il risultato dipende però dalla tolleranza scelta e non dall'accuratezza del modello fisico, che non è stata oggetto di validazione (non è disponibile un riferimento sperimentale).
+L'errore massimo coincide con la tolleranza $\varepsilon=0{,}1$~mm e lo scarto tipico si attesta attorno a $0{,}07$~mm, un ordine di grandezza trascurabile rispetto al raggio del polpastrello ($5{,}5$~mm) e alla larghezza del tasto bianco ($23{,}5$~mm). Nei task musicali avanzati l'errore massimo di pressione rimane analogamente ben al di sotto della soglia: $0{,}087$~mm nella scala (Task~5, sia mano sinistra sia destra), $0{,}082$~mm in ``Fra Martino'' (Task~6) e $0{,}018$~mm nel duetto a due mani (Task~7).
 
-\subsection{Regolarità e rispetto dei vincoli}
+\subsection{Regolarità, anti-collisione e validazione musicale (Task~5--7)}
 
-In tutti i task i giunti restano lontani dai limiti (margine minimo: $18{,}0^\circ$ nel saluto, $38{,}5^\circ$ nella triade e nel salto d'ottava) e le velocità articolari massime ($4{,}1$~rad/s nel saluto, $5{,}9$~rad/s nella triade e nel salto) sono compatibili con le velocità limite assunte ($12$~rad/s). La quota delle dita che non suonano resta sopra la soglia di $7{,}9$~mm. Il confronto con la variante senza vincolo unilaterale (Tabella~\ref{tab:task3}) mostra il vantaggio del vincolo: senza di esso, due dita scendono fino a $-18{,}5$~mm sotto la superficie dei tasti adiacenti.
+Nei Task~1--4 i giunti restano ampiamente lontani dai limiti meccanici (margine minimo $18{,}0^\circ$ nel saluto, $33{,}0^\circ$--$42{,}8^\circ$ nei singoli tasti e $38{,}5^\circ$ nella triade e nel salto d'ottava) e le velocità articolari di picco restano contenute ($3{,}84$--$8{,}08$~rad/s). La Tabella~\ref{tab:music_validation} riassume le metriche specifiche di validazione musicale e anti-collisione per i Task~5, 6 e 7, estratte da \texttt{data/metrics.json}.
 
-\subsection{Robustezza su obiettivi casuali}
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.12}
+    \footnotesize
+    \begin{tabular}{|l|c|c|c|c|}
+        \hline
+        Metrica & Task~5 (sx) & Task~5 (dx) & Task~6 & Task~7 (2 mani)\\ \hline \hline
+        Tempo [BPM] / Note programmate & 60 / 15 & 60 / 15 & 88 / 32 & 108 / 103 (55+48)\\
+        Durata [s] & 18,07 & 18,07 & 23,85 & 21,27\\
+        Errore massimo pressione [mm] & 0,087 & 0,087 & 0,082 & 0,018\\
+        Velocità articolare max [rad/s] & 37,69 & 37,69 & 27,89 & 41,24\\
+        Margine minimo ai limiti [$^\circ$] & 0,05 & 0,05 & 12,38 & 3,94\\
+        $\sigma_{\min}$ minimo & 0,035 & 0,035 & 0,035 & 0,018\\
+        Contatti accidentali dita ferme & 0 & 0 & 0 & 0 (sx) / 0 (dx)\\
+        Quota minima dita ferme [mm] & 19,82 & 19,82 & 19,79 & $>10$ (floors)\\
+        Spaziatura min.\ dita adiacenti [mm] & 23,48 & 23,48 & 23,47 & 23,49 (sx) / 23,50 (dx)\\
+        \textit{Clearance} min.\ pollice [mm] & 30,21 & 30,21 & 34,55 & --\\
+        \textit{Clearance} mano--mano [mm] & -- & -- & -- & 40,88\\
+        Fallback IK / Warning & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0\\ \hline
+    \end{tabular}
+    \caption{Metriche di validazione cinematica, musicale e anti-collisione per i Task~5, 6 e 7 (\texttt{data/metrics.json}).}
+    \label{tab:music_validation}
+\end{table}
 
-Per valutare l'algoritmo indipendentemente dai task, sono stati generati $100$ obiettivi casuali per tre dita (pollice, medio, mignolo) a partire da configurazioni casuali entro l'80\% dei limiti, in modo che l'obiettivo sia raggiungibile per costruzione, e l'IK multi-catena è stata avviata dalla postura nulla. In tutti i $100$ casi l'algoritmo converge entro $0.1$~mm, in media dopo $19.2$ iterazioni e $11.6$~ms (implementazione Python su un solo thread, massimo $600$ iterazioni). Non è stato valutato il caso di obiettivi irraggiungibili.
+Dall'analisi emergono quattro evidenze principali:
+\begin{itemize}
+    \item \textbf{Simmetria bilaterale esatta (Task~5):} i risultati della scala sinistra (\texttt{mirror=True}) e destra coincidono fino all'ultima cifra significativa riportata, con $15/15$ note rilevate dal \texttt{KeyBed} (velocità MIDI $99$, profondità $7{,}9$--$8{,}0$~mm, forza di picco $2{,}39$--$2{,}41$~N, tenuta legato $1{,}068$~s su battito da $1{,}000$~s), torsione del polso pari a $15{,}0^\circ$ e $4$ traslazioni del carrello fino a $47{,}0$~mm.
+    \item \textbf{Efficacia della spaziatura a mano aperta e dei vincoli \texttt{floors}:} in tutti e tre i task musicali si registrano \textbf{zero contatti accidentali} delle dita inattive (quota minima effettiva $19{,}79$--$19{,}82$~mm) e una separazione laterale minima tra dita adiacenti pari a un intero tasto bianco ($23{,}47$--$23{,}50$~mm). In particolare, nel Task~6 l'introduzione di \texttt{open\_hold} e \texttt{min\_finger\_gap} ha eliminato i contatti spuri nei passaggi rapidi in crome (\texttt{G4-A4-G4-F4-E4-C4}).
+    \item \textbf{Assenza di collisioni intra-mano e mano--mano:} le distanze minime tra capsule del pollice e delle altre dita restano ampiamente positive ($30{,}21$~mm nel \textit{thumb-under}, $32{,}79$~mm nel \textit{finger-over} e $34{,}55$~mm in ``Fra Martino''). Nel Task~7 (40~DoF, $103$ note) le due mani mantengono una separazione globale minima di $40{,}88$~mm con zero fallback IK e senza ricorrere ad arpeggi forzati.
+    \item \textbf{Criticità cinematiche nei passaggi veloci:} la combinazione di legato rapido, incroci del pollice e vincoli di spaziatura porta le velocità articolari di picco fino a $37{,}69$~rad/s nel Task~5 e $41{,}24$~rad/s nel Task~7, con margine minimo ai limiti di $0{,}05^\circ$ durante il passaggio del pollice nella scala e $3{,}94^\circ$ nel duetto.
+\end{itemize}
 
-\paragraph{Limiti della validazione.} La verifica è puramente cinematica: non sono modellati l'interferenza tra le dita, i tasti neri e la deformazione elastica, e le conclusioni riguardano la raggiungibilità geometrica. Il salto d'ottava è validato rispetto ai limiti del carrello ipotizzati (velocità massima $1$~m/s e accelerazione massima $12$~m/s$^2$, con picchi di $0{,}88$~m/s e $8{,}0$~m/s$^2$) e non rispetto ad attuatori reali.
+\subsection{Robustezza su obiettivi casuali e verifica automatica}
 
+Per valutare la robustezza dell'IK multi-catena indipendentemente dai task, sono stati generati $100$ obiettivi casuali per tre dita (pollice, medio, mignolo) a partire da configurazioni casuali entro l'80\% dei limiti articolari, avviando il risolutore dalla postura nulla. In tutti i $100$ casi l'algoritmo converge entro $0{,}1$~mm, in media dopo $19{,}2$ iterazioni e $11{,}6$~ms (Python su singolo thread).
+
+La Figura~\ref{fig:ik_convergence} illustra l'andamento della norma dell'errore $\|\boldsymbol{e}_h\|$ in scala logaritmica lungo le iterazioni del risolutore DLS. A sinistra emerge chiaramente il beneficio dell'inizializzazione con \textit{warm start} lungo una traiettoria campionata rispetto alla partenza da configurazione nulla (\textit{cold start}), mentre a destra l'inviluppo sui $100$ target casuali evidenzia una convergenza monotona e superlineare in prossimità della soluzione, resa possibile dallo smorzamento adattativo $\lambda(\|\boldsymbol{e}\|)$ introdotto nella Sezione~\ref{sec:inverse_kinematics}.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{kinematics/ik_convergence}
+    \caption[Convergenza in scala logaritmica dell'algoritmo di cinematica inversa DLS.]{Convergenza dell'errore di posizione $\|\boldsymbol{e}_h\|$ in scala logaritmica per l'algoritmo IK a minimi quadrati smorzati adattativi. Sinistra: confronto tra \textit{cold start} e \textit{warm start} su dito singolo (E4) e triade (C4--E4--G4). Destra: profilo di convergenza sui $100$ target casuali multi-catena (pollice, medio, mignolo), con curve individuali, mediana e fascia interquartile rispetto alla tolleranza $\varepsilon=0{,}1$~mm.}
+    \label{fig:ik_convergence}
+\end{figure}
+
+A garanzia di riproducibilità dell'intero codice, la suite automatica \texttt{pytest} comprende \textbf{59 test}: nella configurazione locale Python vengono eseguiti e superati \textbf{55 test} (zero errori e zero fallimenti in circa $65$~s), coprendo cinematica diretta, Jacobiano, IK DLS, singolarità, ellissoidi, geometria e legge fisica della tastiera, dinamica completa e ridotta, controllori dello studio comparativo, sintesi audio, mesh della mano, esecuzione dei Task~1--4, primitive condivise dei Task~5--7 e regressione su \texttt{data/metrics.json}; i restanti \textbf{4 test} sono saltati in modo controllato (3 verifiche URDF/SDF attivate automaticamente dopo \texttt{make gz-assets} e 1 test di rigenerazione integrale da zero dei Task~5--7 attivabile con \texttt{ROBOLISZT\_SLOW\_TESTS=1}).
+
+%=============================================================================================
 \section{Applicazione della dinamica inversa ai task}
 \label{sec:val_dinamica}
 
-Le traiettorie dei task cinematici sono state usate come ingresso della dinamica inversa (Sezione~\ref{sec:dir_inv}) per calcolare le coppie richieste. Velocità e accelerazioni articolari sono ottenute dalle traiettorie campionate con un filtro di Savitzky--Golay (finestra di $21$ campioni, polinomio di grado $4$); nel salto d'ottava l'accelerazione del carrello entra come accelerazione della base. Le grandezze riportate sono relative ai giunti attivi: i due giunti del polso e quelli delle dita che suonano.
+Le traiettorie di tutti i sette task sono state analizzate mediante la dinamica inversa ricorsiva di Newton--Eulero (\texttt{dynamics/analysis.py}, Sezione~\ref{sec:dir_inv}), stimando velocità e accelerazioni articolari con filtraggio di Savitzky--Golay e includendo sia l'accelerazione del carrello sia le forze di reazione verticali dei tasti calcolate dal \texttt{KeyBed}.
+
+\subsection{Decomposizione dei contributi dinamici (moto libero)}
+
+Per isolare il peso relativo di inerzia, Coriolis, gravità e attrito indipendentemente dal contatto, la Tabella~\ref{tab:id} riporta la decomposizione RMS sui giunti attivi per i Task~2--4 senza carico di contatto (ottenuta tramite \texttt{run\_analysis.py}), accompagnata dalle coppie di picco sul polso (Tabella~\ref{tab:peaks}) e dagli andamenti in Figura~\ref{fig:id_task3} e Figura~\ref{fig:id_task4}.
 
 \begin{table}[htbp]
     \centering
@@ -57,7 +103,7 @@ Le traiettorie dei task cinematici sono state usate come ingresso della dinamica
         3: triade & 57,2 & 7,5 & 0,2 & 56,6 & 1,5 & 88\%\\
         4: salto d'ottava & 60,1 & 20,1 & 0,2 & 56,5 & 1,4 & 74\%\\ \hline
     \end{tabular}
-    \caption{Valori RMS delle coppie sui giunti attivi e quota del contributo gravitazionale, $\mathrm{RMS}_g/(\mathrm{RMS}_g+\mathrm{RMS}_i+\mathrm{RMS}_c)$. Il totale è mediato sui giunti attivi; il picco sul singolo giunto è più alto (Tabella~\ref{tab:peaks}).}
+    \caption{Decomposizione RMS delle coppie in moto libero (senza carico di contatto) sui giunti attivi e quota gravitazionale $\mathrm{RMS}_g/(\mathrm{RMS}_g+\mathrm{RMS}_i+\mathrm{RMS}_c)$.}
     \label{tab:id}
 \end{table}
 
@@ -70,44 +116,98 @@ Le traiettorie dei task cinematici sono state usate come ingresso della dinamica
         Task & Picco $\tau_2$ (pitch) & Picco $\tau_1$ (deviazione) & Forza sul carrello\\ \hline \hline
         2: medio & 250 mN$\cdot$m & -- & --\\
         3: triade & 268 mN$\cdot$m & 71 mN$\cdot$m & --\\
-        4: salto d'ottava & 320 mN$\cdot$m & 276 mN$\cdot$m & $F_y=3{,}3$ N, $F_z=6{,}5$ N\\ \hline
+        4: salto d'ottava & 320 mN$\cdot$m & 276 mN$\cdot$m & $F_y=3{,}3$~N, $F_z=6{,}5$~N\\ \hline
     \end{tabular}
-    \caption{Coppie di picco sui giunti del polso e forze del carrello. Il peso statico della mano è $4{,}2$~N.}
+    \caption{Coppie di picco sui giunti del polso e forze del carrello in moto libero (peso statico della mano: $4{,}2$~N).}
     \label{tab:peaks}
+\end{table}
+
+In assenza di contatto la gravità domina nettamente ($88$--$93\%$ nei task di pressione) e i termini di Coriolis sono trascurabili ($0{,}1$--$0{,}2$~mN$\cdot$m RMS). Nel salto d'ottava l'accelerazione laterale del carrello ($7{,}84$--$7{,}96$~m/s$^2$) fa quasi quadruplicare la coppia di deviazione $\tau_1$ ($276$~mN$\cdot$m) e porta la forza laterale a $3{,}3$~N, in pieno accordo con $m_{\rm tot}a \approx 0{,}43\cdot 8$~N.
+
+\subsection{Dinamica inversa completa con contatto su tutti i sette task}
+
+Includendo le forze di reazione del \texttt{KeyBed} lungo le traiettorie complete (\texttt{scripts/dynamics\_task.py}, limiti nominali di riferimento $1{,}0$~N$\cdot$m al polso e $0{,}1$~N$\cdot$m alle dita), la Tabella~\ref{tab:id_all} offre il quadro energetico e di carico completo per tutti i task e le varianti.
+
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.12}
+    \scriptsize
+    \begin{tabular}{|l|cc|c|c|cc|cc|}
+        \hline
+        Task / Variante & \multicolumn{2}{c|}{Utilizz.\ picco} & Giunti oltre & $F_{\rm cont}$ max & $P_{\max}$ & Lavoro & $F_{\rm carr}$ & $a_{\rm carr}$\\
+         & polso & dita & limite (\% tempo) & [N] & [W] & [J] & [N] & [m/s$^2$]\\ \hline \hline
+        1 -- Saluto & 0,22 & 0,23 & nessuno (0,0\%) & -- & 0,43 & 0,31 & 4,35 & 0,00\\
+        2 -- Pollice (C4) & 0,21 & 1,51 & $J_{19}$ (16,9\%) & 2,43 & 0,22 & 0,03 & 4,26 & 0,00\\
+        2 -- Indice (D4) & 0,26 & 1,02 & $J_{14}$ (12,1\%) & 2,44 & 0,47 & 0,10 & 4,57 & 0,00\\
+        2 -- Medio (E4) & 0,25 & 0,88 & nessuno (0,0\%) & 2,44 & 0,43 & 0,09 & 4,59 & 0,00\\
+        2 -- Anulare (F4) & 0,25 & 1,14 & $J_8$ (15,1\%) & 2,44 & 0,51 & 0,11 & 4,55 & 0,00\\
+        2 -- Mignolo (G4) & 0,30 & 0,40 & nessuno (0,0\%) & 2,43 & 0,67 & 0,14 & 5,04 & 0,00\\ \hline
+        3 -- Triade C4--E4--G4 & 0,44 & 1,52 & $J_{19}$ (17,2\%) & 2,44 & 0,63 & 0,16 & 4,59 & 0,00\\
+        3 -- Triade arpeggiata & 0,45 & 1,50 & $J_{19}$ (16,3\%) & 2,46 & 0,70 & 0,19 & 4,67 & 0,00\\
+        3 -- Cinque dita & 1,07 & 1,52 & $J_2,J_8,J_{19}$ (17,2\%) & 2,44 & 0,96 & 0,19 & 7,69 & 0,00\\
+        3 -- Senza \texttt{floors} (\textit{wrist}) & 20,49 & 28,13 & 6 giunti (21,0\%) & 89,92 & 17,57 & 1,09 & 176,34 & 0,00\\ \hline
+        4 -- Salto d'ottava & 0,44 & 1,52 & $J_{19}$ (16,5\%) & 2,44 & 0,63 & 0,33 & 6,64 & 7,84\\
+        5 -- Scala sinistra & 0,79 & 3,25 & 6 giunti (47,7\%) & 2,41 & 7,51 & 1,61 & 7,14 & 2,95\\
+        5 -- Scala destra & 0,79 & 3,25 & 6 giunti (57,5\%) & 2,41 & 7,51 & 1,42 & 7,14 & 2,95\\
+        6 -- ``Fra Martino'' & 0,31 & 1,59 & 5 giunti (47,5\%) & 2,44 & 2,73 & 3,10 & 4,98 & 4,43\\
+        7 -- Duetto 3/4 (2 mani) & 0,77 & 1,73 & 8 giunti (42,4\%) & 2,44 & 7,87 & 5,28 & 8,26 & 12,80\\ \hline
+    \end{tabular}
+    \caption{Dinamica inversa completa con reazioni di contatto su tutti i sette task (\texttt{scripts/dynamics\_task.py}). Utilizzazione normalizzata rispetto ai limiti ipotizzati ($1{,}0$~N$\cdot$m polso, $0{,}1$~N$\cdot$m dita; $1{,}0 =$ al limite).}
+    \label{tab:id_all}
 \end{table}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.95\linewidth]{tasks/task2_press_middle_E4_dynamics}
-    \caption{Task 2 (pressione del tasto E4 con il medio): andamento temporale delle coppie articolari, utilizzo percentuale rispetto ai limiti degli attuatori e potenza meccanica calcolati tramite dinamica inversa.}
+    \includegraphics[width=0.95\linewidth]{tasks/task2_press_middle_E4_dynamics.png}
+    \caption{Task~2 (pressione di E4 con il medio): coppie articolari, utilizzazione rispetto ai limiti nominali, forze di contatto e potenza meccanica calcolate con la dinamica inversa.}
     \label{fig:id_task2}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{analysis/id_task3}
-    \caption{Task 3 (triade): componenti della coppia sul pitch del polso, su un giunto del medio e su un giunto del mignolo.}
+    \includegraphics[width=\linewidth]{analysis/id_task3.png}
+    \caption{Task~3 (triade C4--E4--G4): decomposizione delle componenti di coppia sul pitch del polso, su un giunto del medio e su un giunto del mignolo.}
     \label{fig:id_task3}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.85\linewidth]{analysis/id_task4}
-    \caption{Task 4 (salto d'ottava): forza esercitata dal carrello sulla mano (sinistra) e coppia sul pitch del polso (destra).}
+    \includegraphics[width=0.85\linewidth]{analysis/id_task4.png}
+    \caption{Task~4 (salto d'ottava): forza esercitata dal carrello sulla mano (sinistra) e coppia sul pitch del polso (destra).}
     \label{fig:id_task4}
 \end{figure}
 
-Il contributo dominante è la gravità: nei task di pressione costituisce l'$88$--$93\%$ della coppia, e il giunto più caricato è il pitch del polso (picco di circa $0.25$--$0.27$~N$\cdot$m), che sostiene il peso della mano. I termini di Coriolis sono trascurabili ($0.1$--$0.2$~mN$\cdot$m RMS) e l'attrito è piccolo. Nel salto d'ottava l'accelerazione laterale del carrello ($8$~m/s$^2$) fa salire il contributo inerziale a $20$~mN$\cdot$m RMS e la coppia di deviazione del polso $\tau_1$ a $276$~mN$\cdot$m, quasi quattro volte quella della triade; la forza laterale del carrello ($3.3$~N) è in accordo con il valore atteso $m_{\rm tot}a\approx 0.43\cdot 8$~N. La forza verticale di picco ($6.5$~N) supera il peso statico ($4.2$~N) per la componente di sollevamento.
-
-\section{Interazione cineto-statica con la tastiera}
-\label{sec:val_statica}
-
-La dualità~\eqref{eq:duality} permette di calcolare, lungo la simulazione di contatto del Task~5 (modello a corpi rigidi, Sezione~\ref{sec:val_controllo}), le coppie di compensazione $\boldsymbol\tau_c=-\boldsymbol J_P^\top\boldsymbol F_c$ associate alla forza di reazione del tasto. La Figura~\ref{fig:statics_touch} mostra la forza e le coppie sui giunti attivi per i tre profili di tocco; il tocco ff è quello con limite di coppia del dito di $0{,}25$~N$\cdot$m (Sezione~\ref{sec:val_controllo}).
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.95\linewidth]{tasks/task5_scale_left_dynamics.png}
+    \caption{Task~5 (scala di Do maggiore sinistra): profili di coppia, utilizzazione degli attuatori e carichi sul carrello lungo le 15 note con passaggio del pollice.}
+    \label{fig:id_task5}
+\end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{analysis/statics_touch}
-    \caption{Forza di contatto (sopra) e coppie di compensazione $-\boldsymbol J^\top\boldsymbol F_c$ (sotto) sui giunti attivi del medio (J1, J2: polso; J10--J12: dito) per i profili pp, mf e ff.}
+    \includegraphics[width=0.95\linewidth]{tasks/task6_fra_martino_dynamics.png}
+    \caption{Task~6 (``Fra Martino''): andamento dinamico lungo le 32 note ($23{,}85$~s), evidenziando il lavoro meccanico cumulato ($3{,}10$~J) e il picco di accelerazione del carrello ($4{,}43$~m/s$^2$) nel salto finale.}
+    \label{fig:id_task6}
+\end{figure}
+
+I risultati della Tabella~\ref{tab:id_all} e delle Figure~\ref{fig:id_task2}--\ref{fig:id_task6} forniscono indicazioni decisive sul dimensionamento meccanico:
+\begin{itemize}
+    \item \textbf{Dimensionamento degli attuatori digitali:} mentre il polso rimane quasi sempre entro il limite ipotizzato di $1{,}0$~N$\cdot$m (unica eccezione marginale nell'accordo a cinque dita con utilizzazione $1{,}07$), i giunti prossimali delle dita superano sistematicamente il limite nominale di $0{,}1$~N$\cdot$m durante il contatto a fondo corsa ($F_{\rm cont}\approx 2{,}44$~N): in particolare il pollice ($J_{19}$, fino a $1{,}51$--$1{,}68$), l'anulare ($J_8$, $1{,}14$--$1{,}40$) e, nei passaggi rapidi di incrocio della scala, i giunti di base del medio ($J_{10}$, $3{,}25$) e dell'indice ($J_{13}$, $2{,}55$). Per un prototipo fisico occorrono quindi attuatori digitali dimensionati nell'intervallo $0{,}20$--$0{,}35$~N$\cdot$m.
+    \item \textbf{Impatto dinamico dell'assenza di vincoli unilaterali (\texttt{wrist\_assist}):} nella variante del Task~3 priva di vincoli \texttt{floors}, indice e anulare affondano oltre il fondo corsa ($-18{,}5$~mm) contro la battuta rigida da $8000$~N/m, generando forze di contatto distruttive fino a $89{,}92$~N sull'indice e $83{,}56$~N sull'anulare, coppie di contatto di $20{,}73$~N$\cdot$m (oltre $28\times$ il limite delle dita) e una forza sul carrello di $176{,}34$~N. Ciò conferma quantitativamente l'indispensabilità dei vincoli unilaterali in ambiente rigido.
+    \item \textbf{Energia e carichi del carrello nei brani completi:} la potenza meccanica di picco cresce da $0{,}22$--$0{,}96$~W nei task elementari fino a $2{,}73$~W in ``Fra Martino'', $7{,}51$~W nella scala e $7{,}87$~W nel duetto a due mani (lavoro positivo complessivo $5{,}28$~J), dove gli spostamenti rapidi a $108$~BPM portano la forza sul carrello a $8{,}26$~N e l'accelerazione di picco a $12{,}80$~m/s$^2$ (leggermente superiore al riferimento nominale di $12{,}0$~m/s$^2$ dei singoli salti).
+\end{itemize}
+
+%=============================================================================================
+\section{Interazione cineto-statica con la tastiera}
+\label{sec:val_statica}
+
+La dualità cineto-statica~\eqref{eq:duality} permette di quantificare le coppie di compensazione $\boldsymbol{\tau}_c=-\boldsymbol{J}_P^\top\boldsymbol{F}_c$ associate alla forza di reazione del tasto lungo le prove di contatto dello studio comparativo dei controllori (Sezione~\ref{sec:val_controllo}). La Figura~\ref{fig:statics_touch} e la Tabella~\ref{tab:statics} riportano i risultati sui giunti attivi del medio per i tre profili di forza \textit{pianissimo} (pp, $1{,}0$~N), \textit{mezzoforte} (mf, $2{,}5$~N) e \textit{fortissimo} (ff, $5{,}0$~N, con limite di coppia del dito portato a $0{,}25$~N$\cdot$m).
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{analysis/statics_touch.png}
+    \caption{Forza di contatto (sopra) e coppie di compensazione $-\boldsymbol{J}^\top\boldsymbol{F}_c$ (sotto) sui giunti attivi del medio ($J_1,J_2$: polso; $J_{10}$--$J_{12}$: dito) per i profili pp, mf e ff dello studio comparativo di controllo.}
     \label{fig:statics_touch}
 \end{figure}
 
@@ -123,22 +223,19 @@ La dualità~\eqref{eq:duality} permette di calcolare, lungo la simulazione di co
         ff & 5,2 & 674 & 1,6 & 192 & 11,2 & 96\%\\
         \hline
     \end{tabular}
-    \caption{Coppie di compensazione ai giunti per il tocco del medio. La coppia gravitazionale massima sui giunti attivi è di circa 221~mN$\cdot$m. $J_1$ è sempre nulla perché la forza è verticale e l'asse di $J_1$ è verticale.}
+    \caption{Coppie di compensazione ai giunti per il tocco del medio. La coppia gravitazionale massima sui giunti attivi è circa $221$~mN$\cdot$m; $J_1$ è sempre nulla perché forza e asse sono entrambi verticali.}
     \label{tab:statics}
 \end{table}
 
-I risultati mettono in evidenza due aspetti.
-Primo, il polso sopporta quasi tutto il carico di contatto: il pitch $J_2$ contribuisce per circa il $96\%$ del modulo del vettore delle coppie, come previsto dall'ellissoide di forza (Sezione~\ref{sec:manipulability_ellipsoids}), perché la forza verticale ha attraverso il polso una leva più grande che attraverso le falangi. 
-Secondo, la coppia di compensazione sul pitch confrontata con quella gravitazionale ($0{,}22$~N$\cdot$m) vale circa 0,6, 1,5 e 3,1 volte per pp, mf e ff: nei tocchi forti il carico di contatto prevale sul peso della mano.
-Per ff la coppia sul giunto del dito J11 (192~mN$\cdot$m) supera il limite nominale di $100$~mN$\cdot$m, mentre quella sul pitch del polso (674~mN$\cdot$m) resta entro il limite di $1$~N$\cdot$m: è il giunto del dito, e non il polso, a dimensionare il tocco forte. 
-Poiché i limiti di coppia sono ipotesi, la conclusione solida è qualitativa.
+Il polso sopporta circa il $96\%$ del modulo del vettore delle coppie di compensazione (in accordo con l'ellissoide di forza della Sezione~\ref{sec:manipulability_ellipsoids}), e nei tocchi forti il carico di contatto sul pitch ($674$~mN$\cdot$m) supera di oltre tre volte il peso statico della mano ($221$~mN$\cdot$m). Ciò nonostante, il collo di bottiglia strutturale rimane il giunto del dito $J_{11}$ ($192$~mN$\cdot$m in ff contro il limite nominale di $100$~mN$\cdot$m), coerente con quanto emerso dalla dinamica inversa dei Task~2--7.
 
-\section{Validazione del controllo dinamico del tocco}
+%=============================================================================================
+\section{Studio comparativo dei controllori di moto e forza}
 \label{sec:val_controllo}
 
-\subsection{Simulazione a contatto con il modello a corpi rigidi}
+Per validare le leggi di controllo in anello chiuso introdotte nel Capitolo~\ref{ch:controllo} in modo disaccoppiato dai sette task cinematici, è stato condotto uno studio comparativo dedicato (\texttt{scripts/run\_control\_study.py}, \texttt{make control-study}) sul modello dinamico a corpi rigidi ridotto al polso e al dito medio (\texttt{dynamics/reduced.py}), integrato a $2$~kHz con periodo di controllo di $1$~ms, compensazione di gravità errata del $15\%$ e modello di contatto del tasto ($300$~N/m, $5$~N$\cdot$s/m, fondo corsa a $8$~mm con $8000$~N/m).
 
-Il controllore ibrido del Capitolo~\ref{ch:controllo} è stato validato con una simulazione del dito medio contro il tasto E4 sul modello a corpi rigidi ridotto al polso e al dito (impianto a $2$~kHz, controllo a $1$~kHz), con contatto a molla di $300$~N/m, smorzatore di $5$~N$\cdot$s/m e fondo corsa a $8$~mm con rigidezza di $8000$~N/m, compensazione di gravità errata del $15\%$ e limiti di coppia degli attuatori. Si sono confrontati tre profili di tocco che differiscono per velocità di avvicinamento, forza desiderata e durata dell'attacco (Tabella~\ref{tab:touch}). Il dito parte dalla postura di fondo corsa del Task~2 con il polso già flesso, perché con il polso nella postura \textit{ready} il solo dito si arresta circa $6$~mm sopra la superficie del tasto.
+La Tabella~\ref{tab:touch} e le Figure~\ref{fig:touch} e~\ref{fig:task5_keys_profiles} mostrano la risposta del controllore ibrido posizione/forza sui tre profili dinamici pp ($1{,}0$~N), mf ($2{,}5$~N) e ff ($5{,}0$~N). Il dito parte dalla postura di fondo corsa del Task~2 con polso già flesso, poiché dalla postura \textit{ready} il solo dito medio si arresta circa $6$~mm sopra la superficie del tasto.
 
 \begin{table}[htbp]
     \centering
@@ -160,9 +257,16 @@ Il controllore ibrido del Capitolo~\ref{ch:controllo} è stato validato con una 
         Coppia di picco del dito [mN$\cdot$m] & 42 & 91 & 100 & 187\\
         Coppia di picco del polso [mN$\cdot$m] & 349 & 525 & 745 & 745\\ \hline
     \end{tabular}
-    \caption{Prestazioni del controllo ibrido nei tre profili di tocco (modello a corpi rigidi, banda laterale $100$~rad/s). Nella colonna ff nominale il dito satura e il tocco non è valido.}
+    \caption{Prestazioni del controllore ibrido nello studio comparativo sui tre profili dinamici (modello a corpi rigidi ridotto, banda laterale $100$~rad/s). Con $\tau_{\max}=0{,}1$~N$\cdot$m il dito satura in ff.}
     \label{tab:touch}
 \end{table}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{task5_rigid/task5_rigid_force_comparison.png}
+    \caption{Studio comparativo dei controllori: forza di contatto (sopra) e quota del polpastrello (sotto) per i profili pp, mf e ff sul modello a corpi rigidi nello spazio operativo (a colori) a confronto con il modello semplificato a inerzia uniforme (grigio) e con il riferimento (tratteggio).}
+    \label{fig:touch}
+\end{figure}
 
 \begin{figure}[!ht]
     \centering
@@ -181,57 +285,45 @@ Il controllore ibrido del Capitolo~\ref{ch:controllo} è stato validato con una 
         \includegraphics[width=\linewidth]{tasks/task5rb_ff_tau0.25_keys.png}
         {\footnotesize (c) \textit{Fortissimo} (ff, $\tau_{\max}=0{,}25$~N$\cdot$m)}
     \end{minipage}
-    \caption{Task 5: risposta del tasto E4 nei tre profili dinamici del modello a corpi rigidi, evidenziando la diversa velocità di discesa e profondità di penetrazione.}
+    \caption{Risposta del tasto E4 nei tre profili dinamici dello studio comparativo di controllo, evidenziando la diversa profondità di penetrazione ($3{,}5$~mm in pp contro fondo corsa a $8{,}0$--$8{,}3$~mm in mf/ff).}
     \label{fig:task5_keys_profiles}
 \end{figure}
 
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=\linewidth]{task5_rigid/task5_rigid_force_comparison}
-    \caption{Forza di contatto (sopra) e quota del polpastrello (sotto) per i profili pp, mf e ff: modello a corpi rigidi con controllo nello spazio operativo (a colori) a confronto con il modello con inerzia uniforme della versione iniziale dello studio (in grigio) e con la forza desiderata (tratteggio).}
-    \label{fig:touch}
-\end{figure}
+\paragraph{Risultati principali e sensibilità.}
+I profili pp e mf sono regolati con errore RMS in tenuta del $4{,}3\%$ e del $3{,}7\%$, picchi di $1{,}04$ e $2{,}60$~N e deriva laterale entro $1{,}3$~mm. Con il limite nominale di $0{,}1$~N$\cdot$m il tocco ff satura al $13{,}0\%$ dei passi (capacità statica $2{,}7$~N sul giunto $J_{11}$, errore del $40{,}4\%$); innalzando il limite del dito a $0{,}25$~N$\cdot$m (capacità statica $6{,}6$~N), il profilo ff è regolato senza saturazione con errore RMS in tenuta dell'$1{,}8\%$ e coppia di picco al dito di $187$~mN$\cdot$m. L'errore RMS sull'intera fase di contatto (incluso il transitorio iniziale) risulta pari a $13{,}8$--$15{,}4\%$ per pp e mf.
 
-\paragraph{Risultati.} I tocchi pp e mf sono regolati con errore RMS in tenuta del 4,3\% e del 3,7\%, picchi di 1,04 e 2,60~N e polpastrello entro 1,3~mm dal centro del tasto; la velocità d'impatto segue quella di avvicinamento (0,052, 0,125, 0,219~m/s). Con il limite nominale di coppia del dito ($0{,}1$~N$\cdot$m) il tocco ff non è realizzabile: la forza massima staticamente sostenibile è 2,7~N (giunto limitante J11), il controllore satura nel 13,0\% dei passi, la forza a regime è 3,0~N invece di $5$~N (errore del 40,4\%) e a un giunto viene violato il limite di posizione di circa $69^\circ$. Con un limite di $0{,}25$~N$\cdot$m (capacità statica 6,6~N) il tocco ff è regolato con errore RMS in tenuta del 1,8\%, picco di 5,18~N e nessuna saturazione: ne segue che l'attuatore del dito deve poter erogare almeno circa 187~mN$\cdot$m, quasi il doppio del valore nominale ipotizzato. L'errore RMS calcolato sull'intera fase di contatto, che include il transitorio dopo l'impatto, è più alto ($13,8$--$15,4\%$ per pp e mf).
+Il confronto con la prima versione a inerzia uniforme (picchi di $1{,}2$, $6{,}3$ e $13{,}9$~N in Figura~\ref{fig:touch}, in grigio) dimostra che sovrastimare l'inerzia efficace della punta produce rimbalzi irrealistici sul fondo corsa. La stabilità dell'anello di forza richiede una frequenza di controllo non inferiore a $1$~kHz (Tabella~\ref{tab:ctrl_rate}); variando l'errore sul modello di gravità da $0\%$ a $30\%$ l'errore RMS in tenuta di mf passa da $3{,}1\%$ a $4{,}1\%$, ma al $30\%$ un giunto supera il proprio limite meccanico di $3{,}3^\circ$ (margine nominale ridotto a circa $5^\circ$). Variando lo smorzamento in contatto $c_f$ tra $5$ e $30$~N$\cdot$s/m (ff a $0{,}25$~N$\cdot$m), il picco varia tra $5{,}2$ e $6{,}0$~N, con saturazione sul $2{,}5\%$ dei passi a $30$~N$\cdot$s/m.
 
-\paragraph{Confronto con il modello semplificato.} Con il modello a inerzia uniforme di una prima versione i picchi erano 1,2, 6,3 e 13,9~N per pp, mf e ff (Figura~\ref{fig:touch}, in grigio), con forti rimbalzi sul fondo corsa; sul modello a corpi rigidi i picchi sono 1,04, 2,60 e 5,18~N. La differenza è dovuta all'inerzia efficace della punta, sovrastimata dal modello semplificato (decine di grammi nel modello a corpi rigidi contro circa $0{,}8$~kg), e conferma che le conclusioni sul tocco dipendono in modo critico dal modello dinamico.
+\paragraph{Limiti.} La simulazione è riferita al modello ridotto polso--dito senza rumore di misura della forza né ritardi di attuazione e non integra ancora il controllo di forza in anello chiuso all'interno dei brani completi (Task~5--7).
 
-\paragraph{Frequenza di controllo e sensibilità.} Il controllo richiede un periodo non superiore a $1$~ms (Tabella~\ref{tab:ctrl_rate}). Una variazione dell'errore del modello di gravità da $0$ a $30\%$ sposta l'errore RMS in tenuta del tocco mf da 3,1\% a 4,1\%, ma con il $30\%$ un giunto supera il proprio limite di posizione di circa $3,3^\circ$: la postura del dito è vicina ai limiti articolari (margine di circa 5$^\circ$ nei tocchi nominali) e andrebbe riprogettata. Variando lo smorzamento in contatto $c_f$ tra $5$ e $30$~N$\cdot$s/m (ff, limite $0{,}25$~N$\cdot$m) il picco di forza è 6,0, 5,2 e 5,5~N; con $30$~N$\cdot$s/m il controllore satura per l'2,5\% dei passi.
-
-\paragraph{Limiti.} La simulazione usa un modello ridotto al polso e a un solo dito, inerzie, limiti di coppia e parametri di contatto ipotizzati e un contatto a molla-smorzatore; non sono stati valutati rumore di misura della forza, ritardi di attuazione e il confronto con un robot fisico o con il solutore di contatti di Gazebo.
-
-\subsection{Integrazione con Gazebo}
+%=============================================================================================
+\section{Integrazione con ROS~2 e Gazebo}
 \label{sec:val_gazebo}
 
-Il progetto include un pacchetto ROS~2 (Jazzy) per Gazebo (Harmonic), organizzato come segue.
+Il progetto include un pacchetto ROS~2 (Jazzy) per Gazebo (Harmonic) predisposto per la trasposizione in simulazione fisica multi-body:
 \begin{itemize}
-    \item \emph{Generatore}: produce a partire dalla stessa configurazione dei task l'URDF (con il carrello virtuale a tre giunti prismatici), il mondo con la tastiera (22 tasti bianchi e 15 neri, ciascuno con un giunto prismatico a molla e smorzatore), la geometria visiva della mano e le configurazioni dei controllori: controllore di traiettoria in posizione a $200$~Hz per i Task~1--4 e interfaccia in coppia a $1$~kHz per il Task~5.
-    \item \emph{Nodo dei Task~1--4}: invia al controllore di traiettoria le traiettorie delle Sezioni~\ref{sec:ik_tasks} (file \texttt{npz} con angoli di giunto e posizione del carrello).
-    \item \emph{Nodo del Task~5}: esegue lo stesso controllore del tocco della simulazione Python (stesso codice), a $1$~kHz con interfaccia in coppia; la forza di contatto è ricostruita dallo stato dei giunti dei tasti, che non è sufficiente a fondo corsa (la forza oltre il fondo corsa non è ricostruibile dal solo stato del giunto).
-    \item \emph{Modulo audio}: sintetizza il suono dei tasti dai loro spostamenti e dalle velocità.
+    \item \emph{Generatore} (\texttt{gazebo/generate.py}, \texttt{make gz-assets}): genera da \texttt{robot.yaml} l'URDF (con carrello prismatico a tre assi), il mondo SDF della tastiera (22 tasti bianchi mobili e 15 neri), le mesh visive e le configurazioni di \texttt{ros2\_control} (controllore di traiettoria in posizione a $200$~Hz);
+    \item \emph{Nodo esecutore} (\texttt{task\_runner.py}): invia al controllore di traiettoria i file \texttt{.npz} prodotti da \texttt{scripts/run\_tasks.py};
+    \item \emph{Nodo audio} (\texttt{piano\_sound\_node.py}): sintetizza il suono dei tasti a partire dagli spostamenti e dalle velocità pubblicati dal simulatore.
 \end{itemize}
 
-\paragraph{Cosa è stato verificato.} Senza ROS~2/Gazebo sono stati verificati in Python: la coerenza geometrica e inerziale dell'URDF con il modello D-H (errori dell'ordine di $10^{-9}$, Tabella~\ref{tab:urdf_check}), il nodo del Task~5 in anello chiuso sull'impianto ridotto, il layout della tastiera e della scena e la geometria visiva della mano (test automatici).
-
-\paragraph{Cosa non è stato verificato.} Il pacchetto \textbf{non è mai stato eseguito in ROS~2/Gazebo}: non sono noti il caricamento di modello e mondo nel simulatore, il comportamento dei controllori di posizione e in coppia, la stabilità numerica con le inerzie molto piccole dei giunti distali, il comportamento del solutore di contatti sul fondo corsa (nel modello Python una molla da $8000$~N/m, in Gazebo un limite di giunto), il tempo di calcolo del nodo del Task~5 (che in Python richiede alcuni millisecondi per ciclo e impone una simulazione più lenta del tempo reale) e la coerenza tra le inerzie del modello Python e quelle effettive del simulatore.
-
-\paragraph{Protocollo di validazione previsto.} La Tabella~\ref{tab:gz_protocol} elenca le prove da eseguire e i criteri di accettazione proposti (da confermare); i risultati non sono ancora disponibili.
+\paragraph{Stato della verifica.} In ambiente Python (offline rispetto a ROS~2/Gazebo) sono stati verificati la coerenza geometrica e inerziale dell'URDF con il modello DH (scarti $\le 10^{-9}$, Tabella~\ref{tab:urdf_check}), il layout della tastiera e le mesh visive. Il pacchetto \textbf{non è stato ancora eseguito in ROS~2/Gazebo}: non sono quindi disponibili misure dirette sul comportamento del solutore di contatti di Gazebo né sulla stabilità numerica con le piccole inerzie distali. La Tabella~\ref{tab:gz_protocol} definisce il protocollo di validazione previsto.
 
 \begin{table}[htbp]
     \centering
     \renewcommand{\arraystretch}{1.15}
     \footnotesize
-    \begin{tabular}{|p{3.6cm}|p{5.2cm}|p{3.2cm}|c|}
+    \begin{tabular}{|p{3.4cm}|p{5.5cm}|p{3.1cm}|c|}
         \hline
-        Prova & Grandezza & Criterio proposto & Esito\\ \hline \hline
-        Caricamento & modello e mondo senza controllori: assenza di instabilità, tasti a riposo & nessuna deriva & \textit{da eseguire}\\
-        Cinematica & errore di posizione dei polpastrelli (TF) rispetto alla cinematica diretta Python & $<1$~mm & \textit{da eseguire}\\
-        Task~1 e Task~2 & saluto; tasto premuto e tasti adiacenti fermi & tasto $>$ soglia, vicini $<$ soglia & \textit{da eseguire}\\
-        Task~3 & triade: tre tasti premuti, indice e anulare liberi & tre tasti corretti & \textit{da eseguire}\\
-        Task~4 & salto d'ottava: errore di atterraggio e limiti del carrello & $<2$~mm; $v,a$ nei limiti & \textit{da eseguire}\\
-        Task~5 & forza in tenuta, errore laterale, picco (pp e mf, simulazione rallentata) & errore $<10\%$; laterale $<3$~mm & \textit{da eseguire}\\
-        Confronto Python-Gazebo & differenza di forza di picco e di regime tra i due simulatori & da definire dopo le prime prove & \textit{da eseguire}\\ \hline
+        Prova & Grandezza verificata & Criterio proposto & Esito\\ \hline \hline
+        Caricamento & modello e mondo senza controllori: stabilità a riposo & nessuna deriva & \textit{da eseguire}\\
+        Cinematica (TF) & errore polpastrelli rispetto alla cinematica diretta Python & $<1$~mm & \textit{da eseguire}\\
+        Task~1 e Task~2 & saluto; singolo tasto premuto e adiacenti fermi & target $>$ soglia, vicini $<$ soglia & \textit{da eseguire}\\
+        Task~3 & triade e arpeggio: tre tasti premuti, indice e anulare liberi & tre tasti corretti & \textit{da eseguire}\\
+        Task~4 & salto d'ottava: errore di atterraggio e limiti carrello & $<2$~mm; $v,a$ nei limiti & \textit{da eseguire}\\
+        Task~5 e Task~6 & scala con passaggio del pollice e ``Fra Martino'' & 15/15 e 32/32 note, 0 spuri & \textit{da eseguire}\\
+        Task~7 (estensione) & scena bimanuale a due carrelli sincronizzati (40~DoF) & 103 note, assenza collisioni & \textit{da eseguire}\\ \hline
     \end{tabular}
-    \caption{Protocollo di validazione in Gazebo: i risultati non sono ancora disponibili.}
+    \caption{Protocollo di validazione previsto in ROS~2/Gazebo (prove non ancora eseguite).}
     \label{tab:gz_protocol}
 \end{table}

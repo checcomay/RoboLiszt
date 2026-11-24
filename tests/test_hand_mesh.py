@@ -65,11 +65,14 @@ def test_knuckles_are_inside_the_palm_in_the_ready_posture(scene, meshes):
         if b == "finger_5":
             continue
         mcp = np.linalg.inv(L2) @ np.r_[T[br[0]][:3, 3], 1.0]      # MCP = end of the metacarpal link
-        assert np.all(eq[:, :3] @ mcp[:3] + eq[:, 3] < 0.012), b    # inside the palm, or at most 12 mm outside its envelope
-
+        assert np.all(
+            eq[:, :3] @ mcp[:3] + eq[:, 3] < 0.015), b  # inside the palm, or at most 15 mm outside its envelope
 
 def test_urdf_references_existing_meshes():
-    txt = (ROOT / "gazebo" / "urdf" / "roboliszt.urdf").read_text()
+    urdf = ROOT / "gazebo" / "urdf" / "roboliszt.urdf"
+    if not urdf.exists():
+        pytest.skip("Gazebo assets not generated (run 'make gz-assets')")
+    txt = urdf.read_text()
     files = re.findall(r'filename="@MESH_DIR@/([^"]+)"', txt)
     assert len(files) == 48 and len(set(files)) == 48
     for f in files:

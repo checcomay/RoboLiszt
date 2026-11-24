@@ -131,20 +131,20 @@ class OperationalSpaceTouchController:
             F_xy = Lam[:2, :2] @ a_cmd[:2]
             F = np.array([F_xy[0], F_xy[1], -f_down - g.c_force * v[2]])
 
-            # null-space posture (acceleration units, scaled by M)
-            tau_null = nullspace_posture_torque(M, J, Jbar, qa, qd, self.q_ref, g.wn_post, g.zeta_post)
-            tau, saturated = clamp_torque(self.comp * hg + J.T @ F + tau_null, self.tau_max)
+        # null-space posture (acceleration units, scaled by M)
+        tau_null = nullspace_posture_torque(M, J, Jbar, qa, qd, self.q_ref, g.wn_post, g.zeta_post)
+        tau, saturated = clamp_torque(self.comp * hg + J.T @ F + tau_null, self.tau_max)
 
-            self.n_steps += 1
-            if saturated:
-                self.n_sat += 1
-            else:  # anti-windup: integrate only when no actuator saturates
-                self.ipos[:2] = np.clip(self.ipos[:2] + e_pos[:2] * dt, -0.05, 0.05)
-                if in_force:
-                    self.integ_f = float(np.clip(self.integ_f + err_f * dt, -3.0, 3.0))
-                    self.ipos[2] = 0.0
-                else:
-                    self.ipos[2] = float(np.clip(self.ipos[2] + e_pos[2] * dt, -0.05, 0.05))
-            for key, val in (("mode", self.mode), ("z_ref", self.z_ref), ("F_des", F_des), ("sat", saturated)):
-                self.log[key].append(val)
-            return tau
+        self.n_steps += 1
+        if saturated:
+            self.n_sat += 1
+        else:  # anti-windup: integrate only when no actuator saturates
+            self.ipos[:2] = np.clip(self.ipos[:2] + e_pos[:2] * dt, -0.05, 0.05)
+            if in_force:
+                self.integ_f = float(np.clip(self.integ_f + err_f * dt, -3.0, 3.0))
+                self.ipos[2] = 0.0
+            else:
+                self.ipos[2] = float(np.clip(self.ipos[2] + e_pos[2] * dt, -0.05, 0.05))
+        for key, val in (("mode", self.mode), ("z_ref", self.z_ref), ("F_des", F_des), ("sat", saturated)):
+            self.log[key].append(val)
+        return tau

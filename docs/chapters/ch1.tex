@@ -159,6 +159,10 @@ Il presente lavoro si propone di:
     \item sviluppare un algoritmo di cinematica inversa robusto alle singolarità e ai limiti articolari, capace di coordinare più dita attorno a un polso condiviso;
     \item caratterizzare la capacità della struttura di trasmettere velocità e forze al polpastrello tramite le ellissoidi di manipolabilità, in forma cinematica e dinamica;
     \item formulare la dinamica della struttura ramificata con la formulazione ricorsiva di Newton--Eulero e utilizzarla per calcolare le coppie necessarie lungo i task;
-    \item progettare un controllo ibrido posizione/forza per l'interazione con la tastiera;
-    \item realizzare un'architettura software che colleghi modello, pianificazione e simulazione, fino alla simulazione fisica in ambiente Gazebo.
+    \item condurre uno studio comparativo dei controllori di moto e forza (spazio dei giunti, spazio operativo, impedenza e controllo ibrido posizione/forza) per l'interazione controllata con il tasto;
+    \item realizzare un'architettura software modulare in Python che integri pianificazione musicale avanzata (fino a sette task applicativi, inclusi scala con passaggio del pollice, melodia e duetto bimanuale a 40~DoF), simulazione fisica della tastiera (\texttt{KeyBed}), sintesi audio pianistica, rendering 3D e predisposizione URDF/ROS~2 per Gazebo.
 \end{itemize}
+L'intero codice sorgente, gli script di simulazione, i dati numerici e i video generati dal framework \textit{RoboLiszt} sono disponibili pubblicamente sul repository GitHub del progetto:
+\begin{center}
+    \url{https://github.com/checcomay/RoboLiszt}
+\end{center}

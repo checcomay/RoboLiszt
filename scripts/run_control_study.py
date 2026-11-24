@@ -34,8 +34,34 @@ from hand_robot.control.opspace import OpSpaceGains, OperationalSpaceTouchContro
 from hand_robot.dynamics.reduced import ReducedPlant, ReducedRigidBody
 from hand_robot.dynamics.rigid_body import RigidBodyDynamics
 from hand_robot.planning import trajectory as tj
-from hand_robot.tasks import task5_rigid as t5
-from hand_robot.tasks.common import Scene
+from hand_robot.tasks.common import FINGERS, Scene
+from hand_robot.tasks.task2_single_key import DEFAULT_NOTES
+
+
+PROFILES = [
+    TouchProfile("pp", v_approach=0.05, f_hold=1.0, t_attack=0.20),
+    TouchProfile("mf", v_approach=0.12, f_hold=2.5, t_attack=0.12),
+    TouchProfile("ff", v_approach=0.25, f_hold=5.0, t_attack=0.06),
+]
+
+
+def start_posture(scene: Scene, finger: str = "middle"):
+    notes = DEFAULT_NOTES
+    note, branch = notes[finger], FINGERS[finger]
+    base = scene.base_home
+    kb = scene.kb
+    q_ready = scene.ready_posture(notes)
+    qs, phase = scene.press_sequence(notes, (finger,), q_ready, base, wrist_weight=10.0)
+    q_hold = qs[[i for i, p in enumerate(phase) if p == "hold"][0]]
+    fj = scene.robot.branches[branch]
+    q_start = scene.solve_robust(
+        {branch: kb.hover_point(note, kb.safe_height, finger)},
+        q_hold,
+        base,
+        locked=tuple(j for j in range(1, 21) if j not in fj),
+    ).q
+    return q_start, note, branch, base
+
 
 STUDY_TAU_FINGER = 0.25
 FD = 2.5
@@ -46,7 +72,7 @@ class Study:
     def __init__(self, finger="middle", dt_ctrl=1e-3, dt_plant=5e-4):
         self.sc = Scene()
         self.kb = self.sc.kb
-        self.q_start, self.note, self.branch, self.base = t5.start_posture(self.sc, finger)
+        self.q_start, self.note, self.branch, self.base = start_posture(self.sc, finger)
         self.finger = finger
         self.rbd = RigidBodyDynamics(self.sc.robot, self.sc.config)
         self.model = ReducedRigidBody(self.rbd, self.branch, self.q_start)
@@ -265,7 +291,7 @@ def exp_E3c(S, log):
 def exp_E4(S, log):
     e4, ser = {}, {}
     for wn in (40.0, 100.0):
-        for prof in t5.PROFILES:
+        for prof in PROFILES:
             c = OperationalSpaceTouchController(S.model, S.sc.config, S.base, S.qa0, xy_ref=S.xy,
                                                 z_hover=S.kb.z_surface + S.kb.safe_height,
                                                 z_floor=S.kb.z_surface - S.kb.press_depth - 0.002, profile=prof,

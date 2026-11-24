@@ -724,7 +724,9 @@ Il fattore di smorzamento $\lambda$ limita le velocità articolari richieste vic
 \begin{equation}
     \lambda^2=\lambda_{\min}^2+\lambda_0^2\,\min\!\left(1,\left(\|\boldsymbol e\|/e_0\right)^2\right)
 \end{equation}
-cosicché lo smorzamento è pieno per errori grandi ($\|\boldsymbol e\|\ge e_0$) e quasi nullo in prossimità della soluzione, dove l'iterazione recupera convergenza rapida. L'algoritmo termina quando l'errore di ogni dito vincolato scende sotto la tolleranza $\varepsilon$ (nelle simulazioni $\varepsilon=0{,}1$~mm).
+cosicché lo smorzamento è pieno per errori grandi ($\|\boldsymbol e\|\ge e_0$) e quasi nullo in prossimità della soluzione, dove l'iterazione recupera convergenza rapida.
+L'algoritmo termina quando l'errore di ogni dito vincolato scende sotto la tolleranza $\varepsilon$ (nelle simulazioni $\varepsilon=0{,}1$~mm).
+L'andamento sperimentale della convergenza in scala logaritmica, sia da configurazione nulla sia con \textit{warm start}, è documentato nella Figura~\ref{fig:ik_convergence} (Sezione~\ref{sec:val_cinematica}).
 
 \paragraph{Jacobiano utilizzato.} Lo Jacobiano $\boldsymbol J_P$ è calcolato analiticamente tramite la formula geometrica della Sezione precedente, valutata nel punto di controllo del polpastrello $\boldsymbol p_{e,k}$ (e non nell'origine della terna dell'ultimo giunto): lo Jacobiano e la funzione di cinematica diretta devono riferirsi allo stesso punto, altrimenti l'iterazione converge a un punto diverso da quello desiderato. La correttezza è stata verificata confrontando $\boldsymbol J_P$ con le differenze finite centrali di ${}^0\boldsymbol T_{E_k}$ per configurazioni casuali (scarto massimo dell'ordine di $10^{-11}$~m/rad).
 

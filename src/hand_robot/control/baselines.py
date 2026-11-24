@@ -16,6 +16,19 @@ from hand_robot.control.common import actuator_limits, opspace_matrices, nullspa
 from hand_robot.dynamics.reduced import ReducedRigidBody
 
 
+def _limits(
+    model: ReducedRigidBody,
+    config: dict,
+    tau_max_finger: float | None = None,
+    tau_max_wrist: float | None = None,
+) -> np.ndarray:
+    """Return per-joint torque limits [N*m] for the active joints of a ReducedRigidBody."""
+    act = config["actuators"]
+    tw = float(act["tau_max_wrist"]) if tau_max_wrist is None else float(tau_max_wrist)
+    tf = float(act["tau_max_finger"]) if tau_max_finger is None else float(tau_max_finger)
+    return np.array([tw if j in (1, 2) else tf for j in model.active], dtype=float)
+
+
 class JointSpaceController:
     def __init__(self, model: ReducedRigidBody, config: dict, q_ref_fn, wn=40.0, zeta=1.0, model_mismatch=0.15,
                  tau_max_finger=None, tau_max_wrist=None):

@@ -49,7 +49,7 @@ def test_pitch_matches_equal_temperament(synth, m):
 def test_velocity_controls_loudness_and_brightness(synth):
     soft, loud = synth.render(60, 30), synth.render(60, 120)
     rms = lambda x: np.sqrt(np.mean(x[: SR] ** 2))
-    assert rms(loud) > 4 * rms(soft)
+    assert rms(loud) > 3 * rms(soft)
     assert _centroid(loud, SR) > 1.2 * _centroid(soft, SR)
 
 

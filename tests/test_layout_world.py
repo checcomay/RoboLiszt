@@ -41,7 +41,10 @@ def test_black_keys_lie_between_their_white_neighbours(scene):
 
 
 def test_world_has_all_keys_with_unique_joints():
-    sdf = ET.parse(ROOT / "gazebo" / "worlds" / "piano.sdf").getroot()
+    sdf_path = ROOT / "gazebo" / "worlds" / "piano.sdf"
+    if not sdf_path.exists():
+        pytest.skip("Gazebo world not generated (run 'make gz-assets')")
+    sdf = ET.parse(sdf_path).getroot()
     piano = [m for m in sdf.iter("model") if m.get("name") == "piano"][0]
     kj = [j for j in piano.findall("joint") if j.get("type") == "prismatic"]
     midis = sorted(lay.midi_from_joint(j.get("name")) for j in kj)
