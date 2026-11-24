@@ -242,6 +242,14 @@ all: ## pipeline completa: genera tutti i task + analysis + report tesi (senza v
 	@$(MAKE) analysis
 	@$(MAKE) analysis-report
 
+JOBS ?= 4
+
+full: ## genera TUTTO: traiettorie + figure task + audio + dinamica + frame + report + video in parallelo
+	@$(MAKE) tasks-all NO_VARIANTS=$(NO_VARIANTS) TASK_FLAGS="$(TASK_FLAGS)"
+	@$(MAKE) analysis
+	@$(MAKE) analysis-report
+	@$(MAKE) -j$(JOBS) videos FPS=$(FPS) VIEWS=$(VIEWS) DPI=$(DPI)
+
 ##@ Spazio di Lavoro, Visualizzatori e Studi Tesi
 workspace: ## spazio di lavoro raggiungibile, proiezioni e spazio dei giunti (WS_FLAGS=...)
 	@$(PY) scripts/view_workspace.py $(WS_FLAGS)
@@ -268,8 +276,8 @@ control-study: ## studio comparativo controllori (giunti, operativo, impedenza, 
 clean-stamps: ## cancella solo i file .stamp in build/ per forzare la riesecuzione delle analisi
 	@rm -rf build
 
-clean-outputs: clean ## cancella tutti gli output generati (trajectories, audio, dynamics, videos, png task)
-	@rm -rf data/audio data/dynamics docs/videos
-	@rm -f data/metrics.json data/analysis.json data/dynamics_verification.json
-	@rm -f $(TRAJ)/task[1-7]_*.npz
-	@rm -f docs/images/tasks/task[1-7]_*_keys.png docs/images/tasks/task[1-7]_*_dynamics.png docs/images/tasks/task[1-7]_*_t*.png
+clean-outputs: ## cancella solo output Python e stamp (preserva .venv e Gazebo)
+	@rm -rf build data/audio data/dynamics docs/videos
+	@rm -f data/metrics.json data/task_metrics.json data/dynamics_verification.json
+	@rm -f $(TRAJ)/*.npz
+	@rm -f docs/images/tasks/*_keys.png docs/images/tasks/*_dynamics.png docs/images/tasks/*_t*.png

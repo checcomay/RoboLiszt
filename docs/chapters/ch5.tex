@@ -1,14 +1,17 @@
 \chapter{Architettura software e pianificazione}
 \label{ch:software}
 
-Questo capitolo segna la transizione dalla modellazione matematica puramente teorica all'implementazione pratica del sistema. Nelle sezioni seguenti si illustra l'architettura software alla base di \textit{RoboLiszt}, strutturata sull'integrazione tra Python per la risoluzione algoritmica, ROS per la gestione delle comunicazioni e Gazebo per la simulazione fisica. A partire da questa infrastruttura, vengono definiti nel dettaglio i task operativi che compongono l'esecuzione musicale, descrivendo la generazione delle traiettorie nello spazio operativo e l'impostazione dei parametri fisici per l'interazione con la tastiera del pianoforte.
+Questo capitolo segna la transizione dalla modellazione matematica puramente teorica all'implementazione pratica del sistema. Nelle sezioni seguenti si illustra l'architettura software alla base di \textit{RoboLiszt}, strutturata sull'integrazione tra Python per la risoluzione algoritmica, ROS per la gestione delle comunicazioni e Gazebo per la simulazione fisica.
+A partire da questa infrastruttura, vengono definiti nel dettaglio i task operativi che compongono l'esecuzione musicale, descrivendo la generazione delle traiettorie nello spazio operativo e l'impostazione dei parametri fisici per l'interazione con la tastiera del pianoforte.
 
 \section{Architettura del sistema}
 \label{sec:architettura}
 
-Il software è organizzato in livelli, con una configurazione unica come sorgente di verità per i parametri del robot, della tastiera e dei controllori. Modello, cinematica, dinamica, pianificazione, controllo e visualizzazione sono moduli Python indipendenti; gli script di esecuzione compongono tali moduli e producono traiettorie, grafici e metriche; un generatore produce a partire dalla stessa configurazione i file per la simulazione in Gazebo.
+Il software è organizzato in livelli, con una configurazione unica come sorgente di verità per i parametri del robot, della tastiera e dei controllori.
+Modello, cinematica, dinamica, pianificazione, controllo e visualizzazione sono moduli Python indipendenti; gli script di esecuzione compongono tali moduli e producono traiettorie, grafici e metriche; un generatore produce a partire dalla stessa configurazione i file per la simulazione in Gazebo.
 
-\paragraph{Moduli.} La Tabella~\ref{tab:moduli} elenca i moduli e le loro responsabilità.
+\paragraph{Moduli.}
+La Tabella~\ref{tab:moduli} elenca i moduli e le loro responsabilità.
 
 \begin{table}[htbp]
     \centering
@@ -18,7 +21,7 @@ Il software è organizzato in livelli, con una configurazione unica come sorgent
         \textbf{Modulo} & \textbf{Contenuto} \\ \hline \hline
         \texttt{config} & file \texttt{robot.yaml} (parametri DH, topologia, limiti articolari, tastiera, controllo, parametri inerziali) e relativo caricamento\\
         \texttt{model} & trasformazione di Denavit--Hartenberg e classe della mano (cinematica diretta ad albero, posizione dei polpastrelli)\\
-        \texttt{kinematics} & Jacobiano analitico, IK a minimi quadrati smorzati multi-catena, indici di singolarità, ellissoidi\\
+        \texttt{kinematics} & Jacobiano geometrico (in forma analitica), IK a minimi quadrati smorzati multi-catena, indici di singolarità, ellissoidi\\
         \texttt{dynamics} & modello a corpi rigidi con ricorsione di Newton--Eulero (completo e ridotto al polso e a un dito, usato nella simulazione di contatto); il modello con inerzia uniforme è conservato solo come riferimento\\
         \texttt{piano} & geometria della tastiera (tasti bianchi), conversione nota--posizione\\
         \texttt{planning} & leggi orarie a minimo jerk e composizione dei segmenti\\
@@ -30,13 +33,17 @@ Il software è organizzato in livelli, con una configurazione unica come sorgent
     \label{tab:moduli}
 \end{table}
 
-\paragraph{Flusso dei dati.} Ogni task produce una traiettoria con istanti di campionamento, angoli dei 20 giunti, posizione del carrello e un'etichetta di fase per campione (sollevamento, discesa, mantenimento, ecc.). Le traiettorie sono salvate in formato \texttt{npz} e sono l'interfaccia verso la simulazione: lo stesso file può essere letto dal codice di analisi (dinamica inversa, statica) e dal nodo che invia le traiettorie a Gazebo. Questo disaccoppia la generazione dei movimenti dalla loro esecuzione.
+\paragraph{Flusso dei dati.}
+Ogni task produce una traiettoria con istanti di campionamento, angoli dei 20 giunti, posizione del carrello e un'etichetta di fase per campione (sollevamento, discesa, mantenimento, ecc.). Le traiettorie sono salvate in formato \texttt{npz} e sono l'interfaccia verso la simulazione: lo stesso file può essere letto dal codice di analisi (dinamica inversa, statica) e dal nodo che invia le traiettorie a Gazebo. Questo disaccoppia la generazione dei movimenti dalla loro esecuzione.
 
-\paragraph{Verifiche automatiche.} Una batteria di 57 test automatici verifica: la coerenza dello Jacobiano analitico con le differenze finite, la convergenza dell'IK e il rispetto dei limiti articolari, la singolarità di confine del dito disteso, la geometria della tastiera, i criteri di accuratezza e di distanza dei task, le proprietà del modello dinamico (gravità come gradiente dell'energia potenziale, matrice d'inerzia definita positiva), la dualità cineto-statica, l'equivalenza tra modello ridotto e modello completo, il controllo del tocco in anello chiuso, la coerenza dell'URDF con il modello DH e il modulo audio.
+\paragraph{Verifiche automatiche.}
+Una batteria di 57 test automatici verifica: la coerenza dello Jacobiano analitico con le differenze finite, la convergenza dell'IK e il rispetto dei limiti articolari, la singolarità di confine del dito disteso, la geometria della tastiera, i criteri di accuratezza e di distanza dei task, le proprietà del modello dinamico (gravità come gradiente dell'energia potenziale, matrice d'inerzia definita positiva), la dualità cineto-statica, l'equivalenza tra modello ridotto e modello completo, il controllo del tocco in anello chiuso, la coerenza dell'URDF con il modello DH e il modulo audio.
 
-\paragraph{Integrazione con ROS~2 e Gazebo.} Per la simulazione fisica il progetto include un pacchetto ROS~2 (Jazzy) per Gazebo (Harmonic) con \texttt{ros2\_control}: un generatore scrive l'URDF, il mondo con la tastiera e le configurazioni dei controllori; un nodo invia al controllore di traiettoria in posizione le traiettorie dei Task~1--4; un secondo nodo esegue il controllore del tocco del Task~5 a $1$~kHz con interfaccia in coppia; un terzo sintetizza il suono dei tasti. La geometria e la coerenza inerziale dell'URDF sono verificate in Python (Sezione~\ref{sec:urdf}) e il nodo del Task~5 è provato in anello chiuso sull'impianto ridotto, ma il pacchetto \textbf{non è mai stato eseguito in ROS~2/Gazebo}: i risultati della simulazione fisica non sono quindi disponibili (Sezione~\ref{sec:val_gazebo}).
+\paragraph{Integrazione con ROS~2 e Gazebo.}
+Per la simulazione fisica il progetto include un pacchetto ROS~2 (Jazzy) per Gazebo (Harmonic) con \texttt{ros2\_control}: un generatore scrive l'URDF, il mondo con la tastiera e le configurazioni dei controllori; un nodo invia al controllore di traiettoria in posizione le traiettorie dei Task~1--7; un secondo sintetizza il suono dei tasti.
+La geometria e la coerenza inerziale dell'URDF sono verificate in Python (Sezione~\ref{sec:urdf}).
 
-\section{Implementazione Computazionale del Modello Multicorpo}
+\section{Implementazione computazionale del modello}
 
 Al fine di procedere con la validazione numerica e la simulazione dinamica, l'architettura della mano \textit{RoboLiszt} è stata trasposta in ambiente Python adottando un paradigma di programmazione orientata agli oggetti (OOP). 
 Il sistema multicorpo (\textit{rigid body system}) è stato modellato attraverso una classe dedicata, strutturata per incapsulare nativamente la topologia ad albero del manipolatore e la tabella dei parametri di Denavit-Hartenberg (D-H) ricalibrati per la postura pianistica. 
@@ -54,17 +61,15 @@ def dh_transform(a: float, alpha: float, d: float, theta: float) -> np.ndarray:
         [
             [ct, -st * ca, st * sa, a * ct],
             [st, ct * ca, -ct * sa, a * st],
-            [0,0, sa, ca, d],
-            [0,0, 0,0, 0,0, 1,0],
+            [0.0, sa, ca, d],
+            [0.0, 0.0, 0.0, 1.0],
         ],
         dtype=float,
     )
 \end{lstlisting}
 
-
-
-
-Il calcolo della cinematica diretta per la topologia ramificata del manipolatore è governato da un processo iterativo. Come evidenziato dallo \textit{snippet} di codice, l'algoritmo esplora sequenzialmente ogni catena digitale (\texttt{branch}) e, per ciascun giunto $i$, ne calcola la posa globale in modo ricorsivo. 
+Il calcolo della cinematica diretta per la topologia ramificata del manipolatore è governato da un processo iterativo.
+Come evidenziato dallo \textit{snippet} di codice, l'algoritmo esplora sequenzialmente ogni catena digitale (\texttt{branch}) e, per ciascun giunto $i$, ne calcola la posa globale in modo ricorsivo.
 \begin{lstlisting}
         for branch in self.branches.values():
             for joint in branch:
@@ -78,10 +83,9 @@ dove $\boldsymbol{T}_i^0$ (ovvero \texttt{T[joint]}) rappresenta la matrice di t
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.5\linewidth]{kinematics/robot_static.png}
+    \includegraphics[width=0.5\linewidth]{kinematics/robot_static}
     \caption[Rappresentazione grafica e mesh 3D del modello multicorpo di RoboLiszt in ambiente di simulazione.]
-    {Rappresentazione grafica del modello multicorpo di \textit{RoboLiszt} generata dall'ambiente Python. 
-    A sinistra, lo scheletro cinematico (wireframe) che illustra la topologia ad albero e le terne di riferimento calcolate ricorsivamente; a destra, la sovrapposizione delle mesh 3D associate a ciascun \textit{link} per la verifica visiva degli ingombri e delle potenziali collisioni.}
+    {Rappresentazione grafica del modello multicorpo di \textit{RoboLiszt} generata dall'ambiente Python, in cui è visibile lo scheletro cinematico (\textit{wireframe}) che illustra la topologia ad albero e le terne di riferimento calcolate ricorsivamente.}
     \label{fig:robot_static}
 \end{figure}
 
@@ -94,12 +98,15 @@ La convenzione di Denavit--Hartenberg standard usata nel modello è
 \begin{equation}
     {}^{i-1}\boldsymbol T_i=\boldsymbol R_z(\vartheta_i)\,\boldsymbol T_z(d_i)\,\boldsymbol T_x(a_i)\,\boldsymbol R_x(\alpha_i)
 \end{equation}
-e applica prima la rotazione di giunto e poi la parte costante $\boldsymbol F_i=\boldsymbol T_z(d_i)\boldsymbol T_x(a_i)\boldsymbol R_x(\alpha_i)$, mentre in URDF ogni giunto applica prima la trasformazione fissa \texttt{origin} e poi la rotazione intorno al proprio asse. L'ordine è dunque inverso e la mappatura non è immediata: il frame di un corpo URDF non coincide con la terna DH dello stesso indice. Si pone
+e applica prima la rotazione di giunto e poi la parte costante $\boldsymbol F_i=\boldsymbol T_z(d_i)\boldsymbol T_x(a_i)\boldsymbol R_x(\alpha_i)$, mentre in URDF ogni giunto applica prima la trasformazione fissa \texttt{origin} e poi la rotazione intorno al proprio asse.
+L'ordine è dunque inverso e la mappatura non è immediata: il frame di un corpo URDF non coincide con la terna DH dello stesso indice.
+Si pone:
 \begin{equation}
     \texttt{origin}_i=\boldsymbol F_{\pi(i)}\,\boldsymbol R_z(\vartheta_{i,0}),\qquad \boldsymbol F_0=\boldsymbol I
     \label{eq:urdf_origin}
 \end{equation}
-con $\pi(i)$ genitore del giunto $i$, asse di rotazione $z$ e angolo $q_i$. Detta $\boldsymbol L_i$ la terna del corpo URDF dopo la rotazione, la terna DH $i$ si ottiene come
+con $\pi(i)$ genitore del giunto $i$, asse di rotazione $z$ e angolo $q_i$.
+Detta $\boldsymbol L_i$ la terna del corpo URDF dopo la rotazione, la terna DH $i$ si ottiene come:
 \begin{equation}
     {}^{0}\boldsymbol T_i=\boldsymbol L_i\,\boldsymbol F_i
 \end{equation}
@@ -114,7 +121,8 @@ Poiché l'URDF usa la stessa ripartizione di massa del modello dinamico, le copp
 
 \subsection{Carrello, giunti e controllo}
 
-La base della mano è portata da tre giunti prismatici in serie lungo $x$, $y$, $z$ (il \emph{carrello}), con limiti di velocità tratti dalla configurazione; il sistema di riferimento del mondo coincide con quello della tastiera. I 20 giunti rotoidali hanno limiti di posizione dal file di configurazione, un limite di coppia di $1{,}0$~N$\cdot$m per il polso e $0{,}1$~N$\cdot$m per le dita (ipotesi) e un attrito viscoso. Per \texttt{ros2\_control} i giunti espongono un'interfaccia di comando in posizione (URDF per i Task~1--4); una seconda variante dell'URDF espone un'interfaccia in coppia, come base per l'eventuale trasposizione del Task~5. La sola geometria di collisione dei polpastrelli è una sfera di raggio $7{,}5$~mm.
+La base della mano è portata da tre giunti prismatici in serie lungo $x$, $y$, $z$ (il \emph{carrello}), con limiti di velocità tratti dalla configurazione; il sistema di riferimento del mondo coincide con quello della tastiera. I 20 giunti rotoidali hanno limiti di posizione dal file di configurazione, un limite di coppia di $1{,}0$~N$\cdot$m per il polso e $0{,}1$~N$\cdot$m per le dita (ipotesi) e un attrito viscoso. Per \texttt{ros2\_control} i giunti espongono un'interfaccia di comando in posizione (URDF per i Task~1--4); una seconda variante dell'URDF espone un'interfaccia in coppia, come base per l'eventuale trasposizione del Task~5.
+La sola geometria di collisione dei polpastrelli è una sfera di raggio $5{,}5$~mm.
 
 \subsection{Mondo con la tastiera}
 
@@ -142,6 +150,67 @@ La mappatura è stata verificata senza ROS, con un valutatore cinematico indipen
 \end{table}
 
 Questa verifica garantisce la correttezza \emph{geometrica e inerziale} del file ma non il comportamento nel simulatore: il caricamento in Gazebo, la stabilità numerica del contatto, la risposta dei controllori e le impostazioni del solutore fisico non sono state ancora provate (Sezione~\ref{sec:val_gazebo}).
+
+\clearpage
+\section{Pianificazione della traiettoria}
+\label{sec:trajectory_planning}
+
+La pianificazione della traiettoria ha il compito di generare gli andamenti temporali di riferimento per i controllori del manipolatore, garantendo il passaggio fluido tra configurazioni o pose operative nel rispetto dei vincoli cinematici (limiti articolari, di velocità e di accelerazione) e dell'assenza di sollecitazioni impulsive sugli attuatori.
+
+Un principio metodologico fondamentale consiste nel separare il \textbf{percorso geometrico} dalla \textbf{legge oraria}. Indicata con $s \in [0, 1]$ un'ascissa curvilinea normalizzata, una traiettoria è parametrizzata come:
+\begin{equation}
+    \boldsymbol{p}(t) = \boldsymbol{p}\!\big(s(t)\big), \qquad \dot{\boldsymbol{p}}(t) = \frac{d\boldsymbol{p}}{ds}\,\dot{s}(t), \qquad \ddot{\boldsymbol{p}}(t) = \frac{d^2\boldsymbol{p}}{ds^2}\,\dot{s}^2(t) + \frac{d\boldsymbol{p}}{ds}\,\ddot{s}(t)
+\end{equation}
+dove $\boldsymbol{p}(s)$ descrive la geometria del moto nello spazio, mentre $s(t)$ specifica la legge con cui il percorso è tracciato nel tempo. A seconda del compito, la pianificazione può essere eseguita nello \emph{spazio dei giunti} (come nel gesto di saluto del Task~1) oppure nello \emph{spazio operativo} (come nei task di pressione e nel salto d'ottava, Task~2--5).
+
+\subsection{Traiettorie nello spazio dei giunti}
+
+Quando non è richiesto un percorso cartesiano vincolato tra la configurazione iniziale $\boldsymbol{q}_i$ e quella finale $\boldsymbol{q}_f$, è conveniente pianificare direttamente l'evoluzione di ciascuna variabile articolare $q(t)$ nell'intervallo $t \in [0, T]$ (posto $\Delta q = q_f - q_i$ e $\tau = t/T \in [0, 1]$). La pianificazione in spazio giunti evita il calcolo iterativo della cinematica inversa a ogni campione e previene l'insorgere di singolarità intermedie.
+
+\paragraph{Polinomio cubico ($C^1$).}
+Per imporre posizione e velocità iniziale e finale ($q(0)=q_i$, $q(T)=q_f$, $\dot{q}(0)=\dot{q}_i$, $\dot{q}(T)=\dot{q}_f$) sono necessarie quattro condizioni al contorno, soddisfatte da un polinomio di terzo grado $q(t)=a_0+a_1 t+a_2 t^2+a_3 t^3$. Nel caso punto-punto con velocità nulle agli estremi ($\dot{q}_i=\dot{q}_f=0$), esso assume la forma normalizzata:
+\begin{equation}
+    q(\tau) = q_i + \Delta q\left(3\tau^2 - 2\tau^3\right)
+\end{equation}
+Il profilo garantisce continuità di posizione e velocità, ma presenta discontinuità di accelerazione agli istanti $t=0$ e $t=T$ (accelerazione lineare a tratti, quindi \textit{jerk} impulsivo).
+
+\paragraph{Profilo trapezoidale di velocità (LSPB).}
+Molto diffuso in ambito industriale, il profilo lineare con raccordi parabolici (\textit{Linear Segment with Parabolic Blends}) suddivide il moto in tre fasi: accelerazione costante $+\ddot{q}_c$ per $t \in [0, t_c]$, crociera a velocità costante $\dot{q}_c$ per $t \in [t_c, T-t_c]$ e decelerazione costante $-\ddot{q}_c$ per $t \in [T-t_c, T]$. Il tempo di raccordo è legato all'accelerazione scelta da:
+\begin{equation}
+    t_c = \frac{T}{2} - \frac{1}{2}\sqrt{\frac{T^2\ddot{q}_c - 4|\Delta q|}{\ddot{q}_c}}, \qquad \text{con } \ddot{q}_c \ge \frac{4|\Delta q|}{T^2}
+\end{equation}
+Tale legge consente di sfruttare in modo esplicito i limiti di velocità e accelerazione degli attuatori, al prezzo di un'accelerazione discontinua a gradino nei punti di transizione.
+
+\paragraph{Polinomio quintico a minimo \textit{jerk} ($C^2$).}
+Per eliminare le discontinuità di accelerazione (e quindi i picchi impulsivi di coppia all'attacco e al rilascio di un tasto), si impongono sei condizioni al contorno: posizione, velocità e accelerazione iniziale e finale. Con velocità e accelerazioni nulle agli estremi ($\dot{q}_i=\dot{q}_f=\ddot{q}_i=\ddot{q}_f=0$), si ottiene la legge di quinto grado adottata nel modulo \texttt{planning} di \textit{RoboLiszt}:
+\begin{equation}
+    s(\tau) = 10\tau^3 - 15\tau^4 + 6\tau^5, \qquad q(\tau) = q_i + \Delta q\,s(\tau)
+    \label{eq:min_jerk}
+\end{equation}
+che minimizza l'integrale del quadrato dello strappo (\textit{jerk}), $\int_0^T \dddot{q}(t)^2\,dt$, producendo profili di velocità a campana con picco $\dot{s}_{\max} = 1{,}875/T$ e profili di accelerazione continui con picco $\ddot{s}_{\max} = 10\sqrt{3}/(3T^2) \approx 5{,}774/T^2$. Il confronto tra le tre leggi orarie punto-punto è riportato in Figura~\ref{fig:traj_profiles}.
+
+\paragraph{Traiettorie per punti intermedi (\textit{via points}).}
+Quando il movimento deve attraversare una sequenza ordinata di $N$ configurazioni intermedie $\{q_k\}_{k=0}^{N-1}$ agli istanti $\{t_k\}$ senza arrestarsi, i tratti adiacenti vengono raccordati mediante \textbf{spline cubiche} (imponendo continuità di posizione, velocità e accelerazione in ogni nodo interno, risolvendo un sistema tridiagonale nelle velocità $\dot{q}_k$) oppure con polinomi a tratti con velocità di passaggio assegnate (regola euristica di media delle pendenze o annullamento in caso di inversione di segno).
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{planning/trajectory_profiles}
+    \caption[Confronto tra leggi orarie normalizzate: polinomio cubico, profilo trapezoidale di velocità (LSPB) e polinomio quintico a minimo \textit{jerk}.]{Confronto tra le principali leggi orarie normalizzate ($s(\tau)$ e derivate rispetto a $\tau=\frac{t}{T}$): polinomio cubico ($C^1$), profilo trapezoidale di velocità LSPB ($t_c=0{,}25\,T$) e polinomio quintico a minimo \textit{jerk} ($C^2$) adottato in \textit{RoboLiszt}. Solo il profilo quintico mantiene l'accelerazione continua e nulla agli estremi, evitando discontinuità di coppia all'inizio e al termine di ciascuna fase.}
+    \label{fig:traj_profiles}
+\end{figure}
+
+\subsection{Traiettorie nello spazio operativo}
+
+Nei compiti di interazione con la tastiera, la traiettoria dei polpastrelli deve rispettare vincoli geometrici precisi nello spazio cartesiano: la discesa verso il tasto deve avvenire verticalmente sul suo centro senza invadere i tasti adiacenti, e il sollevamento durante gli spostamenti laterali deve garantire un margine di sicurezza sopra la superficie della tastiera.
+
+Una primitiva rettilinea tra due punti $\boldsymbol{p}_i$ e $\boldsymbol{p}_f$ si esprime mediante la parametrizzazione lineare:
+\begin{equation}
+    \boldsymbol{p}(t) = \boldsymbol{p}_i + s(t)\left(\boldsymbol{p}_f - \boldsymbol{p}_i\right)
+\end{equation}
+dove $s(t)$ è scelta pari alla legge a minimo \textit{jerk}~\eqref{eq:min_jerk}.
+Combinando segmenti consecutivi (sollevamento, discesa verticale, mantenimento a fondo corsa, rilascio e rientro), si ottiene una traiettoria cartesiana continua in posizione, velocità e accelerazione, che viene poi convertita in riferimenti articolari $\boldsymbol{q}(t)$ campionando a passo $\Delta t$ e risolvendo la cinematica inversa con \textit{warm start} (Sezione~\ref{sec:inverse_kinematics}).
+
+Per il salto d'ottava (Task~4), in cui la base della mano trasla lungo la tastiera evitando collisioni con i tasti, si combina invece una legge polinomiale quintica lungo l'asse laterale $y$ con un arco di sollevamento morbido $\sin^2(\pi\tau)$ lungo l'asse verticale $z$, dimensionando la durata $T$ direttamente a partire dai valori di picco $\dot{s}_{\max}$ e $\ddot{s}_{\max}$ in funzione dei limiti di velocità e accelerazione del carrello.
 
 \clearpage
 \section{Definizione dei task e generazione delle traiettorie}
@@ -182,9 +251,18 @@ e il compito si riconduce al caso di base fissa sottraendo $\boldsymbol b$ ai pu
     \label{tab:task_params}
 \end{table}
 
-\paragraph{Postura di partenza.} Tutti i task, tranne il saluto, partono da una postura \textit{ready} in cui i cinque polpastrelli sono sospesi alla quota $z_h$ sopra cinque tasti adiacenti (C4, D4, E4, F4, G4, dal pollice al mignolo). Essa è ottenuta risolvendo il problema impilato a 5 dita ($15$ equazioni, $20$ incognite) con peso ridotto sui giunti del polso, in modo che la palma si orienti sopra la tastiera e le dita restino moderatamente flesse. Tutte le traiettorie successive utilizzano questa postura come condizione iniziale e come postura di riferimento $\boldsymbol q_{\rm rest}$ del termine nel nucleo.
+\paragraph{Postura di partenza.}
+Tutti i task, tranne il saluto, partono da una postura \textit{ready} in cui i cinque polpastrelli sono sospesi alla quota $z_h$ sopra cinque tasti adiacenti (C4, D4, E4, F4, G4, dal pollice al mignolo). Essa è ottenuta risolvendo il problema impilato a 5 dita ($15$ equazioni, $20$ incognite) con peso ridotto sui giunti del polso, in modo che la palma si orienti sopra la tastiera e le dita restino moderatamente flesse. Tutte le traiettorie successive utilizzano questa postura come condizione iniziale e come postura di riferimento $\boldsymbol q_{\rm rest}$ del termine nel nucleo.
 
-\paragraph{Schema di generazione delle traiettorie.} Per ogni task si definiscono nello spazio operativo le leggi orarie dei polpastrelli $\boldsymbol p_k^d(t)$, a minimo jerk (Sezione~\ref{sec:inverse_kinematics}), e si risolve l'IK a ogni campione con \textit{warm start}. Nei task di pressione la quota del dito $k$ che suona segue la legge a tratti
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.9\linewidth]{hand/ready_views}
+    \caption{Viste multiple della postura di partenza \textit{ready} generata mediante IK impilata a cinque dita: i polpastrelli sono posizionati alla quota di riposo $z_h=20$~mm sopra i tasti C4--G4.}
+    \label{fig:ready_views}
+\end{figure}
+
+\paragraph{Schema di generazione delle traiettorie.}
+Per ogni task si definiscono nello spazio operativo le leggi orarie dei polpastrelli $\boldsymbol p_k^d(t)$, a minimo jerk (Sezione~\ref{sec:inverse_kinematics}), e si risolve l'IK a ogni campione con \textit{warm start}. Nei task di pressione la quota del dito $k$ che suona segue la legge a tratti
 \begin{equation}
     z_k(t)=
     \begin{cases}
@@ -196,7 +274,9 @@ e il compito si riconduce al caso di base fissa sottraendo $\boldsymbol b$ ai pu
     \end{cases}
     \label{eq:press_profile}
 \end{equation}
-con $s(\cdot)$ il polinomio di quinto grado e durate $T_1=0{,}30$, $T_2=0{,}30$, $T_3=0{,}20$, $T_4=0{,}30$, $T_5=0{,}25$~s (totale $1{,}45$~s), mentre $x$ e $y$ restano fissi al centro del tasto. In termini di cinematica differenziale, la generazione avviene al \textbf{primo ordine}: le velocità articolari sono ricavate come $\dot{\boldsymbol q}=\boldsymbol J^{\#}\dot{\boldsymbol p}^d$ implicitamente dalla successione di soluzioni, e le accelerazioni sono limitate dalla regolarità $C^2$ della legge oraria. Non è quindi impiegato un algoritmo di inversione del secondo ordine (con il termine $\dot{\boldsymbol J}\dot{\boldsymbol q}$): la traiettoria è già pianificata con accelerazioni nulle agli estremi e non è richiesto un inseguimento di accelerazione cartesiana.
+con $s(\cdot)$ il polinomio di quinto grado e durate $T_1=0{,}30$, $T_2=0{,}30$, $T_3=0{,}20$, $T_4=0{,}30$, $T_5=0{,}25$~s (seguite da una coda finale di assestamento di $0{,}10$~s, per una durata complessiva di $1{,}45$~s), mentre $x$ e $y$ restano fissi al centro del tasto.
+In termini di cinematica differenziale, la generazione avviene al \textbf{primo ordine}: le velocità articolari sono ricavate come $\dot{\boldsymbol q}=\boldsymbol J^{\#}\dot{\boldsymbol p}^d$ implicitamente dalla successione di soluzioni, e le accelerazioni sono limitate dalla regolarità $C^2$ della legge oraria.
+Non è quindi impiegato un algoritmo di inversione del secondo ordine (con il termine $\dot{\boldsymbol J}\dot{\boldsymbol q}$): la traiettoria è già pianificata con accelerazioni nulle agli estremi e non è richiesto un inseguimento di accelerazione cartesiana.
 
 \subsection{Task 1: movimento in spazio libero (gesto di saluto)}
 
@@ -218,9 +298,35 @@ dove $k$ indica il dito e $w(t)$ \`e un inviluppo a quinto grado che porta a zer
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{tasks/task1_wave.png}
+    \includegraphics[width=\linewidth]{tasks/task1_wave}
     \caption{Task 1: traiettorie dei polpastrelli nello spazio (sinistra), giunti del polso (centro) e indice di singolarit\`a $\sigma_{\min}$ dello Jacobiano del medio (destra). Le aree colorate distinguono le fasi di sollevamento, oscillazione e abbassamento.}
     \label{fig:task1}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \begin{minipage}{0.24\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{kinematics/task1_ready_front}
+        {\footnotesize (a) \textit{Ready}}
+    \end{minipage}\hfill
+    \begin{minipage}{0.24\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{kinematics/task1_raised_front}
+        {\footnotesize (b) Sollevamento}
+    \end{minipage}\hfill
+    \begin{minipage}{0.24\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{kinematics/task1_wave_max_front}
+        {\footnotesize (c) Deviazione max}
+    \end{minipage}\hfill
+    \begin{minipage}{0.24\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{kinematics/task1_wave_min_front}
+        {\footnotesize (d) Deviazione min}
+    \end{minipage}
+    \caption{Task 1: sequenza frontale delle configurazioni chiave del gesto di saluto nello spazio libero.}
+    \label{fig:task1_sequence}
 \end{figure}
 
 I polpastrelli raggiungono una quota massima di $222$~mm sopra la tastiera e il medio compie una escursione laterale di $128$~mm. La velocit\`a articolare massima \`e $4{,}1$~rad/s e tutti i giunti restano ad almeno $18^\circ$ dai limiti. L'indice di singolarit\`a (Figura~\ref{fig:task1}, a destra) mostra un andamento coerente con l'analisi teorica: con il polso sollevato il valore minimo di $\sigma_{\min}$ scende a $0{,}011$ (contro $0{,}073$ nella postura iniziale), perch\'e le dita, avvicinandosi alla verticale, si avvicinano all'asse di rotazione del giunto $J_1$ e la deviazione laterale produce uno spostamento sempre pi\`u piccolo dei polpastrelli. Per questo il gesto \`e eseguito con pitch limitato a $-55^\circ$ e non fino al limite meccanico.
@@ -255,16 +361,23 @@ L'esperimento mostra che il solo dito, con polso fisso, non basta a raggiungere 
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.85\linewidth]{tasks/task2_press_middle_E4_tips_z.png}
+    \includegraphics[width=0.85\linewidth]{tasks/task2_press_middle_E4_tips_z}
     \caption{Task 2: quota dei cinque polpastrelli durante la pressione del tasto E4 con il medio. La linea tratteggiata indica il fondo corsa ($-8$~mm); le aree colorate corrispondono alle fasi della legge~\eqref{eq:press_profile}.}
     \label{fig:task2_z}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.6\linewidth]{tasks/task2_pose_middle.png}
+    \includegraphics[width=0.6\linewidth]{tasks/task2_pose_middle}
     \caption{Task 2: configurazione della mano a fondo corsa durante la pressione di E4 con il medio (tasto evidenziato).}
     \label{fig:task2_pose}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.9\linewidth]{hand/press_views}
+    \caption{Task 2: viste ortogonali e isometriche della pressione del tasto E4 con il dito medio a fondo corsa (modello a mesh 3D).}
+    \label{fig:press_views}
 \end{figure}
 
 L'errore di posizione al fondo corsa \`e $0{,}07$--$0{,}08$~mm, coerente con la tolleranza $\varepsilon=0{,}1$~mm. Le velocit\`a articolari massime (fino a $8{,}1$~rad/s per il mignolo) si verificano nella fase di discesa e dipendono dalla durata $T_2$ scelta: rallentando la discesa si riducono proporzionalmente.
@@ -295,16 +408,30 @@ Il moto del polso, che contribuisce con una flessione di $16{,}5^\circ$, \`e il 
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.85\linewidth]{tasks/task3_chord_C4E4G4_tips_z.png}
+    \includegraphics[width=0.85\linewidth]{tasks/task3_chord_C4E4G4_tips_z}
     \caption{Task 3: quota dei polpastrelli durante l'esecuzione della triade. Le tre dita che suonano scendono insieme al fondo corsa, mentre indice e anulare restano al di sopra della soglia.}
     \label{fig:task3_z}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.6\linewidth]{tasks/task3_pose_triad.png}
+    \includegraphics[width=0.6\linewidth]{tasks/task3_pose_triad}
     \caption{Task 3: configurazione della mano a fondo corsa durante la triade (tasti C4, E4, G4 evidenziati).}
     \label{fig:task3_pose}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.9\linewidth]{hand/chord_views}
+    \caption{Task 3: viste multiple della configurazione a fondo corsa durante la triade di Do maggiore (C4--E4--G4). Si osserva come indice e anulare restino sollevati sopra i tasti D4 e F4 grazie al vincolo unilaterale.}
+    \label{fig:chord_views}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.9\linewidth]{tasks/task3_chord_C4E4G4_keys}
+    \caption{Task 3: spostamento e attivazione dei tasti durante la triade C4--E4--G4, a conferma della pressione simultanea delle sole note richieste e dell'assenza di contatti involontari su D4 e F4.}
+    \label{fig:task3_keys}
 \end{figure}
 
 L'errore di posizione resta sotto $0{,}1$~mm per tutte le dita. L'indice di singolarit\`a $\sigma_{\min}$ dei singoli Jacobiani $3\times(2+n_k)$ delle dita che suonano non scende sotto $0{,}037$. Il caso arpeggiato (inizio sfalsato di $40$~ms per dito) mostra che l'IK ricostruisce una postura valida a ogni campione senza modifiche all'algoritmo. Il confronto con il caso senza vincolo unilaterale giustifica la scelta del vincolo: l'accordo viene raggiunto con lo stesso errore, ma in modo non accettabile musicalmente.
@@ -326,16 +453,34 @@ dove i coefficienti derivano dai valori di picco del polinomio di quinto grado, 
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{tasks/task4_octave_jump.png}
+    \includegraphics[width=\linewidth]{tasks/task4_octave_jump}
     \caption{Task 4: moto del carrello (sinistra), posizione laterale dei polpastrelli (centro) ed errore dell'IK della triade traslata di $k$ tasti con sola rotazione del polso (destra: in verde i casi con errore $<0{,}1$~mm). Durante le fasi di pressione indice e anulare, non vincolati lateralmente, seguono il moto del polso entro circa 10~mm.}
     \label{fig:task4}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \begin{minipage}{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{tasks/task4_octave_jump_7_t0.60}
+        {\footnotesize (a) Pressione iniziale ($t=0{,}60$~s)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{tasks/task4_octave_jump_7_t1.80}
+        {\footnotesize (b) Traslazione / seconda ottava ($t=1{,}80$~s)}
+    \end{minipage}
+    \caption{Task 4: fotogrammi dell'esecuzione del salto d'ottava mediante il carrello prismatico a tre assi.}
+    \label{fig:task4_frames}
 \end{figure}
 
 Durante il volo la quota minima dei polpastrelli \`e $20{,}1$~mm sopra i tasti. La velocit\`a articolare massima dell'intero task ($5{,}9$~rad/s) \`e quella delle due pressioni.
 
 \subsection{Task 5: controllo dinamico del tocco}
 
-Nel Task~5 la cinematica inversa non genera la traiettoria completa: il moto \`e prodotto da un controllo ibrido in posizione e forza (trattato nei capitoli successivi). L'IK fornisce la postura di partenza del controllore e il suo riferimento posturale: dalla soluzione del Task~2 si prende la postura a fondo corsa (polso gi\`a flesso, dita vicine sopra i tasti) e si risolve l'IK per portare il polpastrello del medio alla quota di sicurezza $z_s$ sopra E4, con il polso e le altre dita bloccati. Partire da questa postura \`e necessario: con il polso nella postura \textit{ready} il medio, da solo, non raggiunge il fondo corsa, per il limite di raggio d'azione gi\`a osservato nel Task~2, e la discesa si arresta circa $6$~mm sopra la superficie del tasto.
+Nel Task~5 la cinematica inversa non genera la traiettoria completa: il moto \`e prodotto da un controllo ibrido in posizione e forza (trattato nel Capitolo~\ref{ch:controllo}).
+L'IK fornisce la postura di partenza del controllore e il suo riferimento posturale: dalla soluzione del Task~2 si prende la postura a fondo corsa (polso gi\`a flesso, dita vicine sopra i tasti) e si risolve l'IK per portare il polpastrello del medio alla quota di sicurezza $z_s$ sopra E4, con il polso e le altre dita bloccati.
+Partire da questa postura \`e necessario: con il polso nella postura \textit{ready} il medio, da solo, non raggiunge il fondo corsa, per il limite di raggio d'azione gi\`a osservato nel Task~2, e la discesa si arresta circa $6$~mm sopra la superficie del tasto.
 
 \subsection{Sintesi dei risultati}
 

@@ -164,32 +164,34 @@
 % =============================================================
 
 % --- Palette Standard (Light Mode) ---
-\definecolor{cmdnumber}{RGB}{210, 105, 30}
-\definecolor{terminalbg}{RGB}{245,245,245}
-\definecolor{cmdprimary}{RGB}{128, 0, 128}
-\definecolor{cmdbuiltin}{RGB}{85, 107, 47}
-\definecolor{cmdfunction}{RGB}{110, 165, 240}
-\definecolor{cmdidentifier}{RGB}{0, 0, 139}
-\definecolor{cmdstring}{RGB}{0, 100, 0}
-\definecolor{cmdexception}{RGB}{178, 34, 34}
-\definecolor{cmdmagic}{RGB}{0, 139, 139}
-\definecolor{cmdconstant}{RGB}{0, 140, 140}
-\definecolor{cmdcomment}{RGB}{150, 150, 150}
-\definecolor{rulecolor}{RGB}{220, 220, 220}
+%\definecolor{cmdsymbol}{RGB}{0, 0, 0}
+%\definecolor{cmdnumber}{RGB}{210, 105, 30}
+%\definecolor{terminalbg}{RGB}{245,245,245}
+%\definecolor{cmdprimary}{RGB}{128, 0, 128}
+%\definecolor{cmdbuiltin}{RGB}{85, 107, 47}
+%\definecolor{cmdfunction}{RGB}{110, 165, 240}
+%\definecolor{cmdidentifier}{RGB}{0, 0, 139}
+%\definecolor{cmdstring}{RGB}{0, 100, 0}
+%\definecolor{cmdexception}{RGB}{178, 34, 34}
+%\definecolor{cmdmagic}{RGB}{0, 139, 139}
+%\definecolor{cmdconstant}{RGB}{0, 140, 140}
+%\definecolor{cmdcomment}{RGB}{150, 150, 150}
+%\definecolor{rulecolor}{RGB}{220, 220, 220}
 
 % --- Palette Darcula (JetBrains Dark Mode) ---
-%\definecolor{cmdnumber}{RGB}{104, 151, 187}
-%\definecolor{terminalbg}{RGB}{43, 43, 43}
-%\definecolor{cmdprimary}{RGB}{204, 120, 50}
-%\definecolor{cmdbuiltin}{RGB}{152, 118, 170}
-%\definecolor{cmdfunction}{RGB}{255, 198, 109}
-%\definecolor{cmdexception}{RGB}{218, 73, 56}
-%\definecolor{cmdmagic}{RGB}{160, 70, 175}
-%\definecolor{cmdconstant}{RGB}{152, 118, 170}
-%\definecolor{cmdidentifier}{RGB}{169, 183, 198}
-%\definecolor{cmdcomment}{RGB}{128, 128, 128}
-%\definecolor{cmdstring}{RGB}{106, 135, 89}
-%\definecolor{rulecolor}{RGB}{60, 63, 65}
+\definecolor{cmdsymbol}{RGB}{255, 255, 255}
+\definecolor{cmdnumber}{RGB}{104, 151, 187}
+\definecolor{terminalbg}{RGB}{43, 43, 43}
+\definecolor{cmdprimary}{RGB}{204, 120, 50}
+\definecolor{cmdbuiltin}{RGB}{152, 118, 170}
+\definecolor{cmdfunction}{RGB}{255, 198, 109}
+\definecolor{cmdexception}{RGB}{218, 73, 56}
+\definecolor{cmdmagic}{RGB}{160, 70, 175}
+\definecolor{cmdconstant}{RGB}{152, 118, 170}
+\definecolor{cmdidentifier}{RGB}{169, 183, 198}
+\definecolor{cmdcomment}{RGB}{128, 128, 128}
+\definecolor{cmdstring}{RGB}{106, 135, 89}
+\definecolor{rulecolor}{RGB}{60, 63, 65}
 
 % ================================================
 % ===        DEFINE NEW STYLE FOR PYTHON       ===
@@ -197,7 +199,7 @@
 \lstdefinestyle{PythonStyle}{
     language=python,
     backgroundcolor=\color{terminalbg},
-    basicstyle=\ttfamily\footnotesize,
+    basicstyle=\ttfamily\footnotesize\color{cmdsymbol},
     identifierstyle=\color{cmdidentifier},
     alsoletter={0123456789},
     commentstyle=\color{cmdcomment}\itshape,
@@ -217,7 +219,7 @@
     % --- GROUP 3: Functions ---
     classoffset=3,
     keywordstyle=\color{cmdfunction}\bfseries,
-    morekeywords={push, reverse, printList},
+    morekeywords={push, reverse, printList, dh_transform},
     % --- GROUP 4: Exceptions ---
     classoffset=4,
     keywordstyle=\color{cmdexception}\bfseries,
@@ -233,6 +235,11 @@
     % --- Reset to group 0 ---
     classoffset=0,
     % --- FRAME & SYMBOLS ---
+    literate=
+        {+}{{\textcolor{cmdsymbol}{+}}}{1}
+        {-}{{\textcolor{cmdsymbol}{-}}}{1}
+        {=}{{\textcolor{cmdsymbol}{=}}}{1}
+        {@}{{\textcolor{cmdsymbol}{@}}}{1}
 }
 
 % ================================================
@@ -241,9 +248,9 @@
 \lstdefinestyle{BashStyle}{
     language=bash,
     backgroundcolor=\color{terminalbg},
-    basicstyle=\ttfamily\footnotesize,
+    basicstyle=\ttfamily\footnotesize\color{cmdsymbol},
     identifierstyle=\color{cmdidentifier},
-    commentstyle=\color{commentstyle}\itshape,
+    commentstyle=\color{cmdcomment}\itshape,
     stringstyle=\color{cmdstring},
     alsoletter={0123456789},
     % --- CLASSE 0: KEYWORDS ---

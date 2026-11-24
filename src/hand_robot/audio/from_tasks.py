@@ -7,14 +7,14 @@ import numpy as np
 from hand_robot.audio.synth import PianoSynth, render_events, write_wav
 from hand_robot.piano.keybed import KeyBed, KeyBedResult
 from hand_robot.tasks.common import Scene, TaskResult
-from hand_robot.tasks.sequence import scene_for_result
+from hand_robot.tasks.sequence import task_scene_and_tips
 
 
 def analyse_task(scene: Scene, res: TaskResult) -> tuple[KeyBed, KeyBedResult, list[dict]]:
-    """Run the 1-DOF keybed dynamics and press detector on a TaskResult."""
-    sc = scene_for_result(scene, res)
+    """Run the 1-DOF keybed dynamics and press detector on a single- or dual-hand TaskResult."""
+    sc, tips = task_scene_and_tips(scene, res)
     bed = KeyBed(sc.kb, sc.config)
-    kres = bed.run(res.t, sc.tip_traj(res))
+    kres = bed.run(res.t, tips)
     return bed, kres, bed.table(kres)
 
 

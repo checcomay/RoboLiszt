@@ -76,7 +76,7 @@ Il giunto $J_2$ costituisce il nodo critico di ramificazione:
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{public/joints_chain.png}
+    \includegraphics[width=\linewidth]{public/joints_chain}
     \caption{Rappresentazione complessiva delle terne di riferimento assegnate ai giunti del manipolatore robotico \textit{RoboLiszt}.}
     \label{fig:joints_chain}
 \end{figure}
@@ -88,8 +88,7 @@ Il robot è stato quindi suddiviso nelle seguenti principali catene cinematiche:
     È modellato come un giunto universale con assi incidenti che permette i movimenti di flesso-estensione e deviazione radio-ulnare. 
     Tale configurazione definisce l'orientamento globale del palmo rispetto alla tastiera e funge da base per il posizionamento delle successive catene cinematiche.
 
-    \item \textbf{Dita planari -- Indice, Medio e Anulare (3 DoF ciascuno)} $\to$ sono state modellate come catene cinematiche seriali puramente planari.
-    Ogni dito possiede tre giunti ad assi paralleli responsabili della flesso-estensione (corrispondenti anatomicamente alle articolazioni metacarpo-falangea, interfalangea prossimale e interfalangea distale), funzionali esclusivamente alla pressione verticale dei tasti.
+    \item \textbf{Dita intermedie -- Indice, Medio e Anulare (3 DoF ciascuno)} $\to$ ciascun dito presenta un giunto di abduzione/adduzione alla base (con asse coincidente con $z_2$ e torsione $\alpha = -\frac{\pi}{2}$), seguito da due giunti ad assi paralleli dedicati alla flesso-estensione delle falangi per la pressione verticale dei tasti.
 
     \item \textbf{Mignolo (4 DoF):} l'architettura del dito esterno presenta una struttura ibrida che aggiunge un giunto di abduzione/adduzione alla base. 
     Questo grado di libertà addizionale consente lo spostamento laterale necessario per il raggiungimento delle note esterne o l'esecuzione di intervalli larghi, ed è seguito da una normale catena planare a 3 DoF dedicata alla flessione.
@@ -141,7 +140,45 @@ Per ogni coppia di giunti consecutivi occorre verificare:
 
 Consideriamo in particolare il tratto prossimale della struttura, ossia quello corrispondente a polso e avambraccio, il quale è governato dalla sequenza di trasformazioni ${}^0\boldsymbol{T}_2 = {}^0\boldsymbol{T}_1\,{}^1\boldsymbol{T}_2$ (vedi Figura~\ref{fig:joints_chain}), che definisce l'orientamento globale del palmo rispetto alla tastiera.
 Pertanto una variazione di $q_1$ o $q_2$ modifica la posa globale di tutti e cinque gli end-effector, mentre i giunti appartenenti a un singolo ramo influenzano direttamente soltanto il corrispondente end-effector.
-Poiché dal giunto $J_2$ si originano cinque rami orientati in direzioni differenti, le connessioni fisiche divergenti (i metacarpi) sono gestite introducendo cinque \textit{frame} di attacco $\mathcal F_{B_k}$, solidali al corpo centrale. 
+
+Dal giunto $J_2$ si diramano direttamente le cinque catene digitali: l'offset geometrico tra il polso e la nocca di ciascun dito (segmento metacarpale sul palmo) è incorporato direttamente nei parametri costanti $(a_i, d_i, \alpha_i, \vartheta_{i,0})$ del primo giunto D-H di ogni ramo ($i \in \{3, 7, 10, 13, 16\}$). Indicato con $\mathcal{I}_k$ l'insieme ordinato dei giunti del ramo $k$-esimo, la cinematica diretta del polpastrello assume la forma compatta:
+\begin{equation}
+    {}^0\boldsymbol{T}_{E_k}(\boldsymbol{q}) = {}^0\boldsymbol{T}_2(q_1, q_2) \left(\prod_{i\in\mathcal{I}_k}{}^{\pi(i)}\boldsymbol{T}_i(q_i)\right) {}^{i_{\rm end}}\boldsymbol{T}_{E_k}, \qquad k=1,\ldots,5
+\end{equation}
+dove $\pi(i)$ è il giunto genitore di $i$ lungo l'albero cinematico ($\pi(i)=2$ per il primo giunto di ciascun dito) e ${}^{i_{\rm end}}\boldsymbol{T}_{E_k} = \boldsymbol{T}_x(L_{\rm tip})$ trasla l'origine dall'ultimo giunto fino al centro del polpastrello.
+
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        $i$ & $a_i$ [m] & $\alpha_i$ [rad] & $d_i$ [m] & $\vartheta_i$ \\ \hline \hline
+        1 & $0{,}034$ & $-\frac{\pi}{2}$ & $0$ & $q_1$ \\
+        2 & $0$ & $-\frac{\pi}{2}$ & $0$ & $q_2$ \\ \hline
+    \end{tabular}
+    \caption{Parametri DH della catena del polso ($J_1$--$J_2$).}
+    \label{tab:dh_1_2}
+\end{table}
+
+Le corrispondenti matrici di trasformazione omogenea risultano:
+\begin{equation}
+    {}^0\boldsymbol{T}_1 =
+    \begin{bmatrix}
+        c_1 & 0 & -s_1 & a_1 c_1 \\
+        s_1 & 0 & c_1 & a_1 s_1 \\
+        0 & -1 & 0 & 0 \\
+        0 & 0 & 0 & 1
+    \end{bmatrix},
+    \qquad
+    {}^1\boldsymbol{T}_2 =
+    \begin{bmatrix}
+        c_2 & 0 & -s_2 & 0 \\
+        s_2 & 0 & c_2 & 0 \\
+        0 & -1 & 0 & 0 \\
+        0 & 0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+con $a_1 = 0{,}034$~m.
 
 Le cinque funzioni possono essere raccolte in:
 \[
@@ -205,10 +242,10 @@ Mentre, le traslazioni sono:
 \[
     \boldsymbol{T}_x(a)=
     \begin{bmatrix}1&0&0&a\\0&1&0&0\\0&0&1&0\\0&0&0&1\end{bmatrix}
-    \qquad
+    \qquad \quad
     \boldsymbol{T}_y(b)=
     \begin{bmatrix}1&0&0&0\\0&1&0&b\\0&0&1&0\\0&0&0&1\end{bmatrix}
-    \qquad
+    \qquad \quad
     \boldsymbol{T}_z(d)=
     \begin{bmatrix}1&0&0&0\\0&1&0&0\\0&0&1&d\\0&0&0&1\end{bmatrix}
 \]
@@ -227,14 +264,14 @@ I parametri DH sono riportati nella Tabella~\ref{tab:dh_3_6}.
     \centering
     \renewcommand{\arraystretch}{1.1}
     \begin{tabular}{|c|c|c|c|c|}
-        \hline 
-        $i$&$a_i$&$\alpha_i$&$d_i$&$\vartheta_i$\\ \hline \hline
-        3&$L_{34}$&$-\frac\pi2$&$d_3$&$q_3+\vartheta_{3,0}$\\
-        4&0&0&$d_4$&$q_4+\vartheta_{4,0}$\\
-        5&$L_{56}$&$0$&$d_5$&$q_5+\vartheta_{5,0}$\\
-        6&$L_{6E_1}$&$0$&$d_6$&$q_6+\vartheta_{6,0}$\\ \hline
+        \hline
+        $i$ & $a_i$ [m] & $\alpha_i$ [rad] & $d_i$ [m] & $\vartheta_i$ \\ \hline \hline
+        3 & $0{,}075$ & $-\frac{\pi}{2}$ & $-0{,}016$ & $q_3 - 30^\circ$ \\
+        4 & $0$ & $0$ & $0$ & $q_4 - 5^\circ$ \\
+        5 & $0{,}035$ & $0$ & $-0{,}006$ & $q_5 - 5^\circ$ \\
+        6 & $0{,}025$ & $0$ & $0$ & $q_6 - 12^\circ$ \\ \hline
     \end{tabular}
-    \caption{Parametri DH della catena $J_3$--$J_6$.}
+    \caption{Parametri DH della catena del mignolo ($J_3$--$J_6$).}
     \label{tab:dh_3_6}
 \end{table}
 
@@ -247,15 +284,15 @@ Le trasformazioni sono:
 \end{align*}
 Ponendo $c_i=\cos\vartheta_i$ e $s_i=\sin\vartheta_i$, le matrici omogenee sono:
 \begin{align*}
-{}^2\boldsymbol{T}_3&=
-\begin{bmatrix}c_3&0&-s_3&a_3c_3\\s_3&0&c_3&a_3s_3\\0&-1&0&d_3\\0&0&0&1\end{bmatrix}
-&&{}^3\boldsymbol{T}_4=
-\begin{bmatrix}c_4&-s_4&0&a_4c_4\\s_4&c_4&0&a_4s_4\\0&0&1&d_4\\0&0&0&1\end{bmatrix}
-\\
-{}^4\boldsymbol{T}_5&=
-\begin{bmatrix}c_5&-s_5&0&a_5c_5\\s_5&c_5&0&a_5s_5\\0&0&1&d_5\\0&0&0&1\end{bmatrix}
-&&{}^5\boldsymbol{T}_6=
-\begin{bmatrix}c_6&-s_6&0&a_6c_6\\s_6&c_6&0&a_6s_6\\0&0&1&d_6\\0&0&0&1\end{bmatrix}
+    {}^2\boldsymbol{T}_3&=
+    \begin{bmatrix}c_3&0&-s_3&a_3c_3\\s_3&0&c_3&a_3s_3\\0&-1&0&d_3\\0&0&0&1\end{bmatrix}
+    &&{}^3\boldsymbol{T}_4=
+    \begin{bmatrix}c_4&-s_4&0&0\\s_4&c_4&0&0\\0&0&1&0\\0&0&0&1\end{bmatrix}
+    \\
+    {}^4\boldsymbol{T}_5&=
+    \begin{bmatrix}c_5&-s_5&0&a_5c_5\\s_5&c_5&0&a_5s_5\\0&0&1&d_5\\0&0&0&1\end{bmatrix}
+    &&{}^5\boldsymbol{T}_6=
+    \begin{bmatrix}c_6&-s_6&0&a_6c_6\\s_6&c_6&0&a_6s_6\\0&0&1&0\\0&0&0&1\end{bmatrix}
 \end{align*}
 La funzione di cinematica diretta per la posa dell'end effector si ottiene tramite la seguente trasformazione:
 \begin{equation}
@@ -282,13 +319,12 @@ Nello specifico, la seconda, la terza e la quarta catena si sviluppano secondo l
     \renewcommand{\arraystretch}{1.1}
     \begin{tabular}{|c|c|c|c|c|}
         \hline
-        $i$&$a_i$&$\alpha_i$&$d_i$&$\vartheta_i$\\ \hline \hline
-        7&$L_{78}$&$-\frac\pi2$&$d_7$&$q_7+\vartheta_{7,0}$\\
-        8&$L_{89}$&$0$&$d_8$&$q_8+\vartheta_{8,0}$\\
-        9&$L_{9E_2}$&$0$&$d_9$&$q_9+\vartheta_{9,0}$\\
-        \hline
+        $i$ & $a_i$ [m] & $\alpha_i$ [rad] & $d_i$ [m] & $\vartheta_i$ \\ \hline \hline
+        7 & $0{,}085$ & $-\frac{\pi}{2}$ & $-0{,}018$ & $q_7 - 14^\circ$ \\
+        8 & $0{,}045$ & $0$ & $-0{,}004$ & $q_8 - 11^\circ$ \\
+        9 & $0{,}030$ & $0$ & $0$ & $q_9 - 11^\circ$ \\ \hline
     \end{tabular}
-    \caption{Parametri DH della catena $J_7$--$J_9$.}
+    \caption{Parametri DH della catena dell'anulare ($J_7$--$J_9$).}
     \label{tab:dh_7_9}
 \end{table}
 
@@ -297,13 +333,12 @@ Nello specifico, la seconda, la terza e la quarta catena si sviluppano secondo l
     \renewcommand{\arraystretch}{1.1}
     \begin{tabular}{|c|c|c|c|c|}
         \hline
-        $i$&$a_i$&$\alpha_i$&$d_i$&$\vartheta_i$\\ \hline \hline
-        10&$L_{10,11}$&$-\frac\pi2$&$d_{10}$&$q_{10}+\vartheta_{10,0}$\\
-        11&$L_{11,12}$&$0$&$d_{11}$&$q_{11}+\vartheta_{11,0}$\\
-        12&$L_{12E_3}$&$0$&$d_{12}$&$q_{12}+\vartheta_{12,0}$\\
-        \hline
+        $i$ & $a_i$ [m] & $\alpha_i$ [rad] & $d_i$ [m] & $\vartheta_i$ \\ \hline \hline
+        10 & $0{,}095$ & $-\frac{\pi}{2}$ & $-0{,}021$ & $q_{10}$ \\
+        11 & $0{,}045$ & $0$ & $0$ & $q_{11} - 11^\circ$ \\
+        12 & $0{,}035$ & $0$ & $0$ & $q_{12} - 11^\circ$ \\ \hline
     \end{tabular}
-    \caption{Parametri DH della catena $J_{10}$--$J_{12}$.}
+    \caption{Parametri DH della catena del medio ($J_{10}$--$J_{12}$).}
     \label{tab:dh_10_12}
 \end{table}
 
@@ -312,13 +347,12 @@ Nello specifico, la seconda, la terza e la quarta catena si sviluppano secondo l
     \renewcommand{\arraystretch}{1.1}
     \begin{tabular}{|c|c|c|c|c|}
         \hline
-        $i$&$a_i$&$\alpha_i$&$d_i$&$\vartheta_i$\\ \hline \hline
-        13&$L_{13,14}$&$-\frac\pi2$&$d_{13}$&$q_{13}+\vartheta_{13,0}$\\
-        14&$L_{14,15}$&$0$&$d_{14}$&$q_{14}+\vartheta_{14,0}$\\
-        15&$L_{15E_4}$&$0$&$d_{15}$&$q_{15}+\vartheta_{15,0}$\\
-        \hline
+        $i$ & $a_i$ [m] & $\alpha_i$ [rad] & $d_i$ [m] & $\vartheta_i$ \\ \hline \hline
+        13 & $0{,}090$ & $-\frac{\pi}{2}$ & $-0{,}019$ & $q_{13} + 13^\circ$ \\
+        14 & $0{,}045$ & $0$ & $0{,}004$ & $q_{14} - 11^\circ$ \\
+        15 & $0{,}030$ & $0$ & $0$ & $q_{15} - 11^\circ$ \\ \hline
     \end{tabular}
-    \caption{Parametri DH della catena $J_{13}$--$J_{15}$.}
+    \caption{Parametri DH della catena dell'indice ($J_{13}$--$J_{15}$).}
     \label{tab:dh_13_15}
 \end{table}
 
@@ -334,28 +368,35 @@ Poiché gli assi consecutivi sono paralleli, le trasformazioni sono:
     {}^{13}\boldsymbol{T}_{14}&= \boldsymbol{R}_z(\vartheta_{14})\boldsymbol{T}_z(d_{14})\boldsymbol{T}_x(a_{14})\boldsymbol{R}_x(\alpha_{14}) \\
     {}^{14}\boldsymbol{T}_{15}&= \boldsymbol{R}_z(\vartheta_{15})\boldsymbol{T}_z(d_{15})\boldsymbol{T}_x(a_{15})\boldsymbol{R}_x(\alpha_{15})
 \end{align*}
-In forma matriciale:
+Dopo la rotazione di torsione $\alpha = -\frac{\pi}{2}$ del primo giunto (che porta l'asse di rotazione sul piano di flessione), gli assi successivi risultano paralleli tra loro.
+In forma matriciale esplicita:
 \begin{align*}
     {}^2\boldsymbol{T}_7&=
     \begin{bmatrix}c_7&0&-s_7&a_7c_7\\s_7&0&c_7&a_7s_7\\0&-1&0&d_7\\0&0&0&1\end{bmatrix}
-    {}^7\boldsymbol{T}_8=
+    &
+    {}^7\boldsymbol{T}_8&=
     \begin{bmatrix}c_8&-s_8&0&a_8c_8\\s_8&c_8&0&a_8s_8\\0&0&1&d_8\\0&0&0&1\end{bmatrix}
-    {}^8\boldsymbol{T}_9=
-    \begin{bmatrix}c_9&-s_9&0&a_9c_9\\s_9&c_9&0&a_9s_9\\0&0&1&d_9\\0&0&0&1\end{bmatrix}
     \\
+    {}^8\boldsymbol{T}_9&=
+    \begin{bmatrix}c_9&-s_9&0&a_9c_9\\s_9&c_9&0&a_9s_9\\0&0&1&0\\0&0&0&1\end{bmatrix}
+    &
     {}^2\boldsymbol{T}_{10}&=
-    \begin{bmatrix}c_{10}&-s_{10}&0&a_{10}c_{10}\\s_{10}&c_{10}&0&a_{10}s_{10}\\0&0&1&d_{10}\\0&0&0&1\end{bmatrix}
-    {}^{10}\boldsymbol{T}_{11}=
-    \begin{bmatrix}c_{11}&-s_{11}&0&a_{11}c_{11}\\s_{11}&c_{11}&0&a_{11}s_{11}\\0&0&1&d_{11}\\0&0&0&1\end{bmatrix}
-    {}^{11}\boldsymbol{T}_{12}=
-    \begin{bmatrix}c_{12}&-s_{12}&0&a_{12}c_{12}\\s_{12}&c_{12}&0&a_{12}s_{12}\\0&0&1&d_{12}\\0&0&0&1\end{bmatrix}
+    \begin{bmatrix}c_{10}&0&-s_{10}&a_{10}c_{10}\\s_{10}&0&c_{10}&a_{10}s_{10}\\0&-1&0&d_{10}\\0&0&0&1\end{bmatrix}
+    \\
+    {}^{10}\boldsymbol{T}_{11}&=
+    \begin{bmatrix}c_{11}&-s_{11}&0&a_{11}c_{11}\\s_{11}&c_{11}&0&a_{11}s_{11}\\0&0&1&0\\0&0&0&1\end{bmatrix}
+    &
+    {}^{11}\boldsymbol{T}_{12}&=
+    \begin{bmatrix}c_{12}&-s_{12}&0&a_{12}c_{12}\\s_{12}&c_{12}&0&a_{12}s_{12}\\0&0&1&0\\0&0&0&1\end{bmatrix}
     \\
     {}^2\boldsymbol{T}_{13}&=
-    \begin{bmatrix}c_{13}&-s_{13}&0&a_{13}c_{13}\\s_{13}&c_{13}&0&a_{13}s_{13}\\0&0&1&d_{13}\\0&0&0&1\end{bmatrix}
-    {}^{13}\boldsymbol{T}_{14}=
+    \begin{bmatrix}c_{13}&0&-s_{13}&a_{13}c_{13}\\s_{13}&0&c_{13}&a_{13}s_{13}\\0&-1&0&d_{13}\\0&0&0&1\end{bmatrix}
+    &
+    {}^{13}\boldsymbol{T}_{14}&=
     \begin{bmatrix}c_{14}&-s_{14}&0&a_{14}c_{14}\\s_{14}&c_{14}&0&a_{14}s_{14}\\0&0&1&d_{14}\\0&0&0&1\end{bmatrix}
-    {}^{14}\boldsymbol{T}_{15}=
-    \begin{bmatrix}c_{15}&-s_{15}&0&a_{15}c_{15}\\s_{15}&c_{15}&0&a_{15}s_{15}\\0&0&1&d_{15}\\0&0&0&1\end{bmatrix}
+    \\
+    {}^{14}\boldsymbol{T}_{15}&=
+    \begin{bmatrix}c_{15}&-s_{15}&0&a_{15}c_{15}\\s_{15}&c_{15}&0&a_{15}s_{15}\\0&0&1&0\\0&0&0&1\end{bmatrix}
 \end{align*}
 Le rispettive funzioni di cinematica diretta sono:
 \begin{align}
@@ -389,30 +430,34 @@ La quinta e ultima catena che consideriamo è quella del pollice:
     \centering
     \renewcommand{\arraystretch}{1.1}
     \begin{tabular}{|c|c|c|c|c|}
-    \hline
-    $i$&$a_i$&$\alpha_i$&$d_i$&$\vartheta_i$\\ \hline \hline
-    16&$L_{16,17}$&$-\frac\pi2$&$d_{16}$&$q_{16}+\vartheta_{16,0}$\\
-    17&0&$+\frac\pi2$&$d_{17}$&$q_{17}+\vartheta_{17,0}$\\
-    18&0&$-\frac\pi2$&$d_{18}$&$q_{18}+\vartheta_{18,0}$\\
-    19&$L_{19,20}$&$+\frac\pi2$&$d_{19}$&$q_{19}+\vartheta_{19,0}$\\
-    20&$L_{20E_5}$&$0$&$d_{20}$&$q_{20}+\vartheta_{20,0}$\\
-    \hline
+        \hline
+        $i$ & $a_i$ [m] & $\alpha_i$ [rad] & $d_i$ [m] & $\vartheta_i$ \\ \hline \hline
+        16 & $0{,}046$ & $-\frac{\pi}{2}$ & $0{,}010$ & $q_{16} + 75^\circ$ \\
+        17 & $0$ & $+\frac{\pi}{2}$ & $0$ & $q_{17}$ \\
+        18 & $0$ & $-\frac{\pi}{2}$ & $0$ & $q_{18} - 50^\circ$ \\
+        19 & $0{,}040$ & $+\frac{\pi}{2}$ & $0$ & $q_{19} - 3^\circ$ \\
+        20 & $0{,}030$ & $0$ & $0$ & $q_{20} - 15^\circ$ \\ \hline
     \end{tabular}
-    \caption{Parametri DH della catena $J_{16}$--$J_{20}$.}
+    \caption{Parametri DH della catena del pollice ($J_{16}$--$J_{20}$).}
     \label{tab:dh_16_20}
 \end{table}
 
 Le trasformazioni sono:
 \begin{align*}
-{}^2\boldsymbol{T}_{16}&= \boldsymbol{R}_z(\vartheta_{16})\boldsymbol{T}_z(d_{16})\boldsymbol{T}_x(a_{16})\boldsymbol{R}_x(\alpha_{16})
+{}^2\boldsymbol{T}_{16}&=
+\begin{bmatrix}c_{16}&0&-s_{16}&a_{16}c_{16}\\s_{16}&0&c_{16}&a_{16}s_{16}\\0&-1&0&d_{16}\\0&0&0&1\end{bmatrix}
+&&
+{}^{16}\boldsymbol{T}_{17}=
+\begin{bmatrix}c_{17}&0&s_{17}&0\\s_{17}&0&-c_{17}&0\\0&1&0&0\\0&0&0&1\end{bmatrix}
 \\
-{}^{16}\boldsymbol{T}_{17}&= \boldsymbol{R}_z(\vartheta_{17})\boldsymbol{T}_z(d_{17})\boldsymbol{T}_x(a_{17})\boldsymbol{R}_x(\alpha_{17})
+{}^{17}\boldsymbol{T}_{18}&=
+\begin{bmatrix}c_{18}&0&-s_{18}&0\\s_{18}&0&c_{18}&0\\0&-1&0&0\\0&0&0&1\end{bmatrix}
+&&
+{}^{18}\boldsymbol{T}_{19}=
+\begin{bmatrix}c_{19}&0&s_{19}&a_{19}c_{19}\\s_{19}&0&-c_{19}&a_{19}s_{19}\\0&1&0&0\\0&0&0&1\end{bmatrix}
 \\
-{}^{17}\boldsymbol{T}_{18}&=\boldsymbol{R}_z(\vartheta_{18})\boldsymbol{T}_z(d_{18})\boldsymbol{T}_x(a_{18})\boldsymbol{R}_x(\alpha_{18})
-\\
-{}^{18}\boldsymbol{T}_{19}&=\boldsymbol{R}_z(\vartheta_{19})\boldsymbol{T}_z(d_{19})\boldsymbol{T}_x(a_{19})\boldsymbol{R}_x(\alpha_{19})
-\\
-{}^{19}\boldsymbol{T}_{20}&=\boldsymbol{R}_z(\vartheta_{20})\boldsymbol{T}_z(d_{20})\boldsymbol{T}_x(a_{20})\boldsymbol{R}_x(\alpha_{20})
+{}^{19}\boldsymbol{T}_{20}&=
+\begin{bmatrix}c_{20}&-s_{20}&0&a_{20}c_{20}\\s_{20}&c_{20}&0&a_{20}s_{20}\\0&0&1&0\\0&0&0&1\end{bmatrix}
 \end{align*}
 Le matrici elementari sono:
 \begin{align*}
@@ -448,8 +493,8 @@ Lo spazio operativo, invece, è descritto dal vettore
 \[
     \boldsymbol{x}_e =
     \begin{bmatrix}
-        \boldsymbol{p}_e^\top \\
-        \boldsymbol{\omega}_e^\top
+        \boldsymbol{p}_e \\
+        \boldsymbol{\phi}_e
     \end{bmatrix}
     \in \mathbb{R}^m
 \]
@@ -458,7 +503,7 @@ Questa distinzione è molto importante: mentre il controllo di basso livello agi
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.6\linewidth]{workspace/joint_space_limits.png}
+    \includegraphics[width=0.6\linewidth]{workspace/joint_space_limits}
     \caption[Rappresentazione dei limiti articolari nello spazio dei giunti per i 20 DoF del manipolatore.]
     {Rappresentazione dei limiti articolari nello spazio dei giunti per i 20 gradi di libertà del manipolatore. 
     Le barre piene indicano il range ammissibile per le variabili di giunto $q$, mentre le aree tratteggiate rappresentano gli angoli effettivi $\vartheta = q + \text{offset}$. 
@@ -472,7 +517,14 @@ All'interno di esso si distingue lo \textbf{spazio di lavoro raggiungibile}, che
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.95\linewidth]{workspace/workspace_projections.png}
+    \includegraphics[width=0.8\linewidth]{workspace/workspace_reachable}
+    \caption[Spazio di lavoro raggiungibile tridimensionale dei cinque polpastrelli di RoboLiszt.]{Rappresentazione tridimensionale dello spazio di lavoro raggiungibile dai cinque polpastrelli di \textit{RoboLiszt} tramite campionamento Monte Carlo all'interno dei limiti articolari ammissibili.}
+    \label{fig:workspace_reachable}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.95\linewidth]{workspace/workspace_projections}
     \caption[Proiezioni ortogonali nello spazio di lavoro raggiungibile dai cinque end-effector del manipolatore, ottenute tramite campionamento Monte Carlo.]
     {Proiezioni ortogonali (X-Y, X-Z, Y-Z) dello spazio di lavoro raggiungibile dai cinque \textit{end-effector} del manipolatore, ottenute tramite campionamento Monte Carlo. 
     Le aree evidenziano l'impronta spaziale di ciascun dito. 
@@ -564,13 +616,13 @@ Formalmente, lo Jacobiano geometrico $\boldsymbol{J}_k(\boldsymbol{q}) \in \math
 Essendo tutti i giunti della struttura di tipo rotoidale, la generica colonna $i$-esima assume la forma esplicita:
 \[
     \boldsymbol{j}_i = 
-    \begin{cases} 
-        \begin{bmatrix} 
+    \begin{cases}
+        \begin{bmatrix}
             \boldsymbol{z}_{\pi(i)} \times (\boldsymbol{p}_{e,k} - \boldsymbol{p}_{\pi(i)}) \\
-            \boldsymbol{z}_{i-1} 
+            \boldsymbol{z}_{\pi(i)}
         \end{bmatrix}
         \quad \quad & \text{se } i \in \Omega_k \\
-        \boldsymbol{0}_{6 \times 1} & \text{se } i \notin \Omega_k 
+        \boldsymbol{0}_{6 \times 1} & \text{se } i \notin \Omega_k
     \end{cases}
 \]
 dove $\Omega_k$ rappresenta l'insieme degli indici dei giunti attivi per la ramificazione $k$-esima, $\boldsymbol{p}_{e,k}$ è la posizione del \textit{Tool Center Point} del dito, $\boldsymbol{z}_{\pi(i)}$ è il versore dell'asse di rotazione e $\boldsymbol{p}_{\pi(i)}$ l'origine della terna locale, dove $\pi(i)$ è l'indice del giunto genitore di $i$: $\pi(i)=i-1$ lungo ciascuna catena, mentre $\pi(i)=2$ per il primo giunto di ciascun dito ($i=3,7,10,13,16$), poiché tutte le catene partono dalla terna del polso.
@@ -612,7 +664,7 @@ Anche i due giunti del polso condividono questa proprietà: quando $\boldsymbol 
 
 Un manipolatore è \textbf{ridondante} rispetto a un compito quando $n>m$, essendo $m$ la dimensione del compito; il grado di ridondanza è $n-m$. Considerando il solo posizionamento del polpastrello ($m=3$) e il solo ramo $k$, il numero di giunti coinvolti è $|\Omega_k|=2+n_k$ (polso incluso).
 
-\begin{table}
+\begin{table}[htbp]
     \centering
     \renewcommand{\arraystretch}{1.2}
     \begin{tabular}{lcccc}
@@ -622,6 +674,8 @@ Un manipolatore è \textbf{ridondante} rispetto a un compito quando $n>m$, essen
         Mignolo & 4 & 6 & 3 & 1 \\
         Pollice & 5 & 7 & 4 & 2 \\ \hline
     \end{tabular}
+    \caption{Analisi del grado di ridondanza per ciascun dito rispetto al compito di posizionamento ($m=3$), con e senza il contributo dei due giunti del polso.}
+    \label{tab:redundancy}
 \end{table}
 
 Le dita intermedie, a polso bloccato, sono quindi non ridondanti: l'unica soluzione è isolata (a meno di configurazioni gomito-su/gomito-giù).
@@ -640,11 +694,18 @@ Il moto interno, che non altera le posizioni dei polpastrelli, è descritto dal 
 \section{Cinematica inversa}
 \label{sec:inverse_kinematics}
 
-Il problema della cinematica inversa consiste nel determinare le variabili di giunto $\boldsymbol q$ che realizzano una posizione desiderata dell'organo terminale, ossia nell'invertire la funzione $\boldsymbol x_e=\boldsymbol k(\boldsymbol q)$ introdotta precedentemente. 
-Nel caso di \textit{RoboLiszt} il compito è definito dalla posizione del polpastrello, $\boldsymbol p_{e,k}(\boldsymbol q)=\boldsymbol p_k^d\in\mathbb R^3$, riferita al sistema tastiera: il punto desiderato è il centro del tasto da premere, alla quota di sfioramento o di fondo corsa. L'orientamento del polpastrello non è vincolato.
+Il problema della cinematica inversa consiste nel determinare il vettore delle variabili di giunto $\boldsymbol{q}\in\mathbb{R}^n$ che realizza una posa desiderata dell'organo terminale, ossia nell'invertire l'equazione cinematica diretta $\boldsymbol{x}_e=\boldsymbol{k}(\boldsymbol{q})$.
+Nel caso di \textit{RoboLiszt} il compito operativo è specificato dalla posizione del polpastrello riferita al sistema tastiera, $\boldsymbol{p}_{e,k}(\boldsymbol{q})=\boldsymbol{p}_k^d\in\mathbb{R}^3$: il punto obiettivo è il centro del tasto da premere, alla quota di sfioramento o di fondo corsa, mentre l'orientamento del polpastrello non è vincolato.
 
-A differenza di un manipolatore antropomorfo a 6 DoF, la struttura ramificata non ammette in generale una soluzione in forma chiusa: i giunti $J_1$ e $J_2$ sono condivisi da tutte le dita, e i rami di mignolo e pollice sono ridondanti rispetto al compito di posizione. 
-Si adotta perciò un metodo numerico basato sullo Jacobiano, che sfrutta la cinematica differenziale già introdotta.
+Dal punto di vista matematico, l'inversione cinematica presenta una complessità notevolmente superiore rispetto alla cinematica diretta per tre ragioni strutturali:
+\begin{itemize}
+    \item \textbf{non linearità}: la funzione $\boldsymbol{k}(\boldsymbol{q})$ coinvolge composizioni di funzioni trigonometriche, per cui non esiste un algoritmo generale valido per ogni architettura meccanica;
+    \item \textbf{esistenza delle soluzioni}: una soluzione ammissibile esiste solo se la posa desiderata appartiene allo spazio di lavoro raggiungibile del manipolatore nel rispetto dei limiti articolari $q_{im}\le q_i\le q_{iM}$;
+    \item \textbf{molteplicità delle soluzioni}: anche per manipolatori non ridondanti, una stessa posa può essere raggiunta con più configurazioni distinte (ad esempio configurazioni ``gomito alto'' o ``gomito basso'' per una catena planare), mentre in presenza di ridondanza ($n>m$) le soluzioni formano un'infinità continua.
+\end{itemize}
+In letteratura si distinguono due famiglie di metodi risolutivi: le tecniche \emph{analitiche} (in forma chiusa), tipicamente applicabili a strutture seriali standard a 6~DoF dotate di polso sferico (condizione di Pieper) tramite disaccoppiamento cinematico, e le tecniche \emph{numeriche}, basate sull'inversione iterativa dello Jacobiano.
+A differenza di un manipolatore antropomorfo classico, la topologia ramificata di \textit{RoboLiszt} non ammette una soluzione analitica generale in forma chiusa: i giunti del polso $J_1$ e $J_2$ sono condivisi simultaneamente da tutte le cinque dita e i rami di mignolo e pollice risultano ridondanti rispetto al solo compito di posizionamento.
+Si adotta pertanto un approccio numerico differenziale, che sfrutta lo Jacobiano geometrico introdotto nella sezione precedente e permette di gestire in modo unificato la ridondanza, i limiti meccanici e la coordinazione multi-catena.
 
 \subsection{Inversione differenziale con smorzamento}
 
@@ -711,7 +772,7 @@ con velocità e accelerazione nulle agli estremi, in modo da non introdurre disc
  $\boldsymbol{q} \leftarrow \boldsymbol{q}_{\text{prev}}$ \tcp*{Inizializzazione con warm start}
  $iter \leftarrow 0$ \\
  \While{$iter < N_{\max}$}{
-  Calcolare la cinematica diretta $\boldsymbol{p}_{e,k}(\boldsymbol{q})$ per i diti coinvolti\;
+  Calcolare la cinematica diretta $\boldsymbol{p}_{e,k}(\boldsymbol{q})$ per le dita coinvolte\;
   Valutare l'errore spaziale $\boldsymbol{e}_{\text{tot}} \leftarrow \boldsymbol{p}^d - \boldsymbol{p}_{e,k}(\boldsymbol{q})$\;
   Includere eventuali vincoli unilaterali violati ($z_{e,j} < z_{\min}$)\;
   \eIf{$\max_k \|\boldsymbol{e}_k\| < \varepsilon$}{
@@ -739,7 +800,8 @@ con velocità e accelerazione nulle agli estremi, in modo da non introdurre disc
 \section{Statica e dualità cineto-statica}
 \label{sec:statics}
 
-La statica studia l'equilibrio del manipolatore sotto l'azione di forze applicate all'organo terminale e delle coppie ai giunti, in assenza di moto. Nel caso di \textit{RoboLiszt} essa permette di determinare quali coppie debbano esercitare gli attuatori per sostenere la mano contro la gravità e per premere un tasto con una forza assegnata.
+La statica studia l'equilibrio del manipolatore sotto l'azione di forze applicate all'organo terminale e delle coppie ai giunti, in assenza di moto.
+Nel caso di \textit{RoboLiszt} essa permette di determinare quali coppie debbano esercitare gli attuatori per sostenere la mano contro la gravità e per premere un tasto con una forza assegnata.
 
 \subsection{Principio dei lavori virtuali}
 
@@ -768,7 +830,7 @@ dove $\boldsymbol g=\partial U/\partial\boldsymbol q$ è il vettore delle coppie
 \begin{equation}
     \boldsymbol\tau=\boldsymbol g(\boldsymbol q)-\sum_{k}\boldsymbol J_{P,k}^\top(\boldsymbol q)\,\boldsymbol F_{c,k}
 \end{equation}
-cosicché le coppie ai giunti del polso sono la somma dei contributi di tutte le dita, mentre quelle delle falangi dipendono solo dal rispettivo dito. Poiché le colonne dello Jacobiano del dito $k$ relative ai rami degli altri dita sono nulle, tali giunti non partecipano alla statica del dito $k$.
+cosicché le coppie ai giunti del polso sono la somma dei contributi di tutte le dita, mentre quelle delle falangi dipendono solo dal rispettivo dito. Poiché le colonne dello Jacobiano del dito $k$ relative ai rami delle altre dita sono nulle, tali giunti non partecipano alla statica del dito $k$.
 
 \paragraph{Singolarità e statica.} Nelle configurazioni singolari, $\boldsymbol J_P^\top$ ha un nucleo non banale: esistono forze al polpastrello che non richiedono alcuna coppia ai giunti (sono sostenute dalla struttura). Questo comportamento duale rispetto alla perdita di mobilità è quello che si osserva quando il dito è quasi completamente esteso: il polpastrello può sostenere un carico verticale con coppie piccole ma non può muoversi in quella direzione.
 
@@ -816,7 +878,7 @@ In prossimità di una singolarità, $\sigma_3\to 0$: l'ellissoide di velocità s
 
 \subsection{Risultati per i polpastrelli di RoboLiszt}
 
-La Tabella~\ref{tab:ellipsoids} riporta gli indici nelle configurazioni di fondo corsa dei cinque dita (ricavate dal Task~2), per il caso in cui il polso partecipa al moto ($3\times(2+n_k)$) e per il caso di solo dito ($3\times n_k$). 
+La Tabella~\ref{tab:ellipsoids} riporta gli indici nelle configurazioni di fondo corsa delle cinque dita (ricavate dal Task~2), per il caso in cui il polso partecipa al moto ($3\times(2+n_k)$) e per il caso di solo dito ($3\times n_k$).
 Per il confronto, la Figura~\ref{fig:vertical_transmission} mostra la capacità di trasmissione verticale a riposo (\textit{hover}) e a fondo corsa.
 
 \begin{table}[!ht]
@@ -839,14 +901,14 @@ Per il confronto, la Figura~\ref{fig:vertical_transmission} mostra la capacità 
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{analysis/ellipsoids_middle.png}
+    \includegraphics[width=\linewidth]{analysis/ellipsoids_middle}
     \caption{Ellissoidi di velocità, di forza e dinamica (Paragrafo~\ref{sec:dyn_manipulability}) del dito medio alla quota di riposo (blu) e a fondo corsa (rosso), con il polso partecipante. La freccia nera indica la direzione principale più debole; le scale di visualizzazione sono riportate nei titoli.}
     \label{fig:ellipsoids_middle}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{analysis/vertical_transmission.png}
+    \includegraphics[width=\linewidth]{analysis/vertical_transmission}
     \caption{Trasmissione verticale dei cinque dita a riposo e a fondo corsa: massima velocità verticale (sinistra), massima forza verticale (centro) e massima accelerazione verticale (destra, normalizzata con i limiti di coppia ipotizzati nel Paragrafo~\ref{sec:dyn_manipulability}).}
     \label{fig:vertical_transmission}
 \end{figure}

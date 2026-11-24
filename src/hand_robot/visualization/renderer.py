@@ -10,8 +10,8 @@ VIEWS = {
     "iso": (-0.55, -0.75, 0.55),
     "side": (0.0, -1.0, 0.05),
     "top": (0.0, 0.0, 1.0),
-    "front": (-1.0, 0.0, 0.1),
 }
+
 
 PHASE_COLORS = {
     "lift": "#fde9c9",
@@ -33,12 +33,8 @@ PHASE_COLORS = {
 }
 
 
-def auto_views(name: str) -> str:
-    if name.startswith("task1"):
-        return "iso,front"
-    if name.startswith("task4"):
-        return "iso,top"
-    return "iso,side"
+def auto_views(name):
+    return "iso,top" if name.startswith(("task1", "task4", "task7")) else "iso,side"
 
 
 def align(t: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -173,28 +169,51 @@ def layer(V: np.ndarray, F: np.ndarray, rgb: np.ndarray, sx: np.ndarray, sy: np.
 
 
 class Scene3D:
-    def __init__(self, scene, res, kres=None, tips: np.ndarray | None = None):
-        self.scene = scene
+    def __init__(self, scene, res, kres=None, tips: np.ndarray | None = None, mirror_view: bool | None = None):
+        from hand_robot.tasks.sequence import is_dual_hand, task_scene_and_tips
+
+        self.dual = is_dual_hand(res)
+        if self.dual:
+            sc_use, tips_use = task_scene_and_tips(scene, res)
+            self.scene = sc_use
+            self.tips = tips_use if tips is None else tips
+            self.q_left = np.asarray(res.extras["q_left"])
+            self.base_left = np.asarray(res.extras["base_left"])
+            self.q_right = np.asarray(res.extras["q_right"])
+            self.base_right = np.asarray(res.extras["base_right"])
+        else:
+            self.scene = scene
+            self.tips = scene.tip_traj(res) if tips is None else tips
         self.res = res
         self.kres = kres
-        self.tips = scene.tip_traj(res) if tips is None else tips
-        self.pose = HandPose(scene.robot, hm.build_hand_meshes(scene.robot), hm.MATERIALS)
+        self.pose = HandPose(self.scene.robot, hm.build_hand_meshes(self.scene.robot), hm.MATERIALS)
 
-        kb = scene.kb
+        kb = self.scene.kb
         y_c4 = kb.key_y("C4")
         sgn = float(getattr(kb, "pitch_sign", 1.0))
+        self.sgn = sgn
+
         lo, hi = self.tips[:, :, 1].min() - 0.045, self.tips[:, :, 1].max() + 0.045
         ka, kz = sgn * (lo - y_c4) / kb.width, sgn * (hi - y_c4) / kb.width
         ks = np.arange(int(np.floor(min(ka, kz))), int(np.ceil(max(ka, kz))) + 1)
         self.keys = KeyBoxes(kb, y_c4 + sgn * ks * kb.width)
-        self.k_idx = {int(k): j for j, k in enumerate(ks)}  # white-index offset from C4 -> box index
+        self.k_idx = {int(k): j for j, k in enumerate(ks)}
         self.y_c4 = y_c4
 
-        # mirrored keyboard (left hand): mirror the rendered image back and flip triangle winding
-        self.mir = bool(getattr(kb, "mirror", False))
-        self.flip = np.array([1.0, -1.0, 1.0]) if self.mir else np.ones(3)
+        # Pianist convention: low notes on LEFT (+y), high notes on RIGHT (-y).
+        # Dual-hand uses sc_left (sgn = -1): left hand unflipped, right hand reflected along y.
+        self.mir = False if self.dual else ((sgn > 0.0) if mirror_view is None else bool(mirror_view))
+        self.flip = np.array([1.0, -1.0, 1.0]) if self.mir else None
         self.F_hand = self.pose.F[:, ::-1] if self.mir else self.pose.F
         self.F_keys = self.keys.F[:, ::-1] if self.mir else self.keys.F
+        self.F_right = self.pose.F[:, ::-1]
+        self._flip_y = np.array([1.0, -1.0, 1.0])
+
+        self.black = BlackKeys(
+            kb, self.scene.config["piano"],
+            self.keys.yc.min() - kb.width / 2, self.keys.yc.max() + kb.width / 2,
+        )
+        self.F_black = self.black.F[:, ::-1] if self.mir else self.black.F
 
         self.pressed: dict[int, tuple[int, np.ndarray]] = {}
         if kres is not None:
@@ -218,28 +237,43 @@ class Scene3D:
             rgb[12 * j:12 * (j + 1)] = self.key_rgb_dn
         return depth, rgb
 
-    def layers(self, f: int, sx: np.ndarray, sy: np.ndarray, tw: np.ndarray):
+    def _hands_mesh(self, f: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        if self.dual:
+            Vl, _ = self.pose.world(self.q_left[f], self.base_left[f])
+            Vr, _ = self.pose.world(self.q_right[f], self.base_right[f])
+            Vr = Vr * self._flip_y
+            V = np.vstack([Vl, Vr])
+            F = np.vstack([self.pose.F, self.F_right + len(Vl)])
+            rgb = np.vstack([self.pose.rgb, self.pose.rgb])
+            return V, F, rgb
         Vh, _ = self.pose.world(self.res.q[f], self.res.base[f])
+        if self.flip is not None:
+            Vh = Vh * self.flip
+        return Vh, self.F_hand, self.pose.rgb
+
+    def layers(self, f: int, sx: np.ndarray, sy: np.ndarray, tw: np.ndarray):
+        Vh, Fh, rgb_h = self._hands_mesh(f)
         depth, krgb = self.key_state(float(self.res.t[f]))
-        Pk, ck = layer(
-            self.keys.verts(depth) * self.flip,
-            self.F_keys,
-            krgb,
-            sx,
-            sy,
-            tw,
-            bias=np.where(self.keys.top, 10.0, 0.0),
-        )
-        Ph, ch = layer(Vh * self.flip, self.F_hand, self.pose.rgb, sx, sy, tw)
+        Vk = self.keys.verts(depth)
+        Vb = self.black.V
+        if self.flip is not None:
+            Vk = Vk * self.flip
+            Vb = Vb * self.flip
+        Pk, ck = layer(Vk, self.F_keys, krgb, sx, sy, tw, bias=np.where(self.keys.top, 10.0, 0.0))
+        Ph, ch = layer(Vh, Fh, rgb_h, sx, sy, tw)
+        if len(self.F_black):
+            Pb, cb = layer(Vb, self.F_black, self.black.rgb, sx, sy, tw, bias=np.where(self.black.top, 10.0, 0.0))
+            return np.concatenate([Pk, Pb, Ph]), np.concatenate([ck, cb, ch]), depth
         return np.concatenate([Pk, Ph]), np.concatenate([ck, ch]), depth
 
     def limits(self, sx: np.ndarray, sy: np.ndarray, n: int = 10) -> tuple[np.ndarray, np.ndarray]:
         pts = []
         for f in np.linspace(0, len(self.res.t) - 1, n).astype(int):
-            Vh, _ = self.pose.world(self.res.q[f], self.res.base[f])
-            Vh = Vh * self.flip
+            Vh, _, _ = self._hands_mesh(f)
             pts.append(np.stack([Vh @ sx, Vh @ sy], axis=1))
-        kv = self.keys.verts(np.zeros(len(self.keys.yc))) * self.flip
+        kv = self.keys.verts(np.zeros(len(self.keys.yc)))
+        if self.flip is not None:
+            kv = kv * self.flip
         pts.append(np.stack([kv @ sx, kv @ sy], axis=1))
         P = np.vstack(pts)
         lo, hi = P.min(0), P.max(0)
@@ -295,12 +329,18 @@ def build_figure(sc3: Scene3D, views: list[str], size: tuple[float, float], trac
                 ax2.axhline(-1e3 * kb.press_depth, color="gray", ls=":", lw=0.8)
                 ax2.set_ylabel("tip height [mm]", color="tab:blue")
         else:
-            for j, n in enumerate(sc3.scene.robot.branches):
-                ax.plot(res.t, 1e3 * (sc3.tips[:, j, 2] - kb.z_surface), lw=1.0, label=n.replace("finger_", "f"))
+            if sc3.dual:
+                ax.plot(res.t, 1e3 * (sc3.tips[:, :5, 2].min(axis=1) - kb.z_surface), lw=1.1, label="LH min z")
+                ax.plot(res.t, 1e3 * (sc3.tips[:, 5:, 2].min(axis=1) - kb.z_surface), lw=1.1, label="RH min z")
+                ax.legend(ncol=2, fontsize=7, loc="upper right")
+            else:
+                for j, n in enumerate(sc3.scene.robot.branches):
+                    ax.plot(res.t, 1e3 * (sc3.tips[:, j, 2] - kb.z_surface), lw=1.0,
+                            label=n.replace("finger_", "f"))
+                ax.legend(ncol=5, fontsize=6, loc="upper right")
             ax.axhline(0, color="k", lw=0.8)
             ax.axhline(-1e3 * kb.press_depth, color="gray", ls=":", lw=0.8)
             ax.set_ylabel("tip height over the keys [mm]")
-            ax.legend(ncol=5, fontsize=6, loc="upper right")
         ax.set_xlabel("t [s]")
         ax.set_xlim(res.t[0], res.t[-1])
         ax.grid(alpha=0.3)
@@ -321,3 +361,24 @@ def build_figure(sc3: Scene3D, views: list[str], size: tuple[float, float], trac
         ttl.set_text(f"{res.name}   t = {res.t[f]:.2f} s   [{phase_lbl}]   key depth {1e3 * depth.max():.1f} mm")
 
     return fig, draw
+
+
+class BlackKeys:
+    def __init__(self, kb, piano_cfg, y_lo, y_hi, z_bot=-0.03):
+        from hand_robot.piano import layout as lay
+        w, sgn, y_c4 = kb.width, float(getattr(kb, "pitch_sign", 1.0)), kb.key_y("C4")
+        bw, bl, bh = (float(piano_cfg.get(k, d)) for k, d in (("black_key_width", 0.0137), ("black_key_length", 0.060), ("black_key_height", 0.010)))
+        x1 = kb.front_x + kb.depth
+        V, F = [], []
+        for m in range(24, 109):
+            if lay.is_black(m):
+                y = y_c4 + sgn * lay.key_y(m, w)
+                if y_lo <= y <= y_hi:
+                    v, f = box_mesh(x1 - bl, x1, y - bw / 2, y + bw / 2, bh, z_bot)
+                    F.append(f + 8 * len(V)); V.append(v)
+        self.V = np.vstack(V) if V else np.zeros((0, 3))
+        self.F = np.vstack(F) if F else np.zeros((0, 3), int)
+        self.rgb = np.tile([0.07, 0.07, 0.08], (len(self.F), 1))
+        self.top = np.zeros(len(self.F), bool)
+        for i in range(len(V)):
+            self.top[12 * i + 2:12 * i + 4] = True

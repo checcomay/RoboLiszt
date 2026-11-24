@@ -6,6 +6,7 @@ BUILD_DIR   = .build
 PROJ_DIRS	= chapters
 OUT_DIR     = $(abspath $(BUILD_DIR)/..)
 FINAL_NAME  = Relazione RoboLiszt MAGGIO Francesco
+FINAL_PDF   = $(OUT_DIR)/$(FINAL_NAME).pdf
 TAG         = FDR
 
 SHELL       := /bin/zsh
@@ -28,6 +29,13 @@ prepare:
 compile:
 	@echo "⚙️  Start compiling..."
 	-$(COMPILER) $(COMP_FLAGS) $(TEX_FILE)
+	@if [ -f "$(BUILD_DIR)/$(PDF_OUT)" ]; then \
+		echo "✅ PDF successfully generated!"; \
+		cp "$(BUILD_DIR)/$(PDF_OUT)" "$(FINAL_PDF)"; \
+	else \
+		echo "❌ No PDF found. Compilation failed fatally."; \
+		exit 1; \
+	fi
 
 # === POST-COMPILATION ===
 post-process:
@@ -38,17 +46,15 @@ post-process:
 		echo "No log file found."; \
 	fi; \
 	echo "--------------------------------------------------"; \
-	if [ -f "$(BUILD_DIR)/$(PDF_OUT)" ]; then \
-		echo "✅ PDF successfully generated!"; \
-		cp "$(BUILD_DIR)/$(PDF_OUT)" "$(abspath $(BUILD_DIR)/..)/$(FINAL_NAME).pdf"; \
+	if [ -f "$(FINAL_PDF)" ]; then \
 		if command -v tag >/dev/null 2>&1; then \
-			tag -a "$(TAG)" "$(abspath $(BUILD_DIR)/..)/$(FINAL_NAME).pdf"; \
+			tag -a "$(TAG)" "$(FINAL_PDF)"; \
 			echo "🔴 Tag '$(TAG)' added."; \
 		fi; \
 		echo "🚀 Opening PDF..."; \
-		open "$(abspath $(BUILD_DIR)/..)/$(FINAL_NAME).pdf"; \
+		open "$(FINAL_PDF)"; \
 	else \
-		echo "❌ No PDF found. Compilation failed fatally."; \
+		echo "❌ Final PDF not found in destination."; \
 		exit 1; \
 	fi
 

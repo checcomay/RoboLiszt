@@ -28,7 +28,8 @@ L'errore è definito come distanza, a ogni campione, tra il polpastrello ottenut
     \label{tab:tracking}
 \end{table}
 
-L'errore massimo coincide con la tolleranza $\varepsilon=0{,}1$~mm: il criterio di arresto garantisce un errore inferiore a $\varepsilon$ a ogni campione, e lo scarto tipico è di circa $0{,}07$~mm. Un errore di questa entità è trascurabile rispetto al raggio del polpastrello ($7{,}5$~mm) e alla larghezza del tasto ($23{,}5$~mm); il risultato dipende però dalla tolleranza scelta e non dall'accuratezza del modello fisico, che non è stata oggetto di validazione (non è disponibile un riferimento sperimentale).
+L'errore massimo coincide con la tolleranza $\varepsilon=0{,}1$~mm: il criterio di arresto garantisce un errore inferiore a $\varepsilon$ a ogni campione, e lo scarto tipico è di circa $0{,}07$~mm.
+Un errore di questa entità è trascurabile rispetto al raggio del polpastrello ($5{,}5$~mm) e alla larghezza del tasto ($23{,}5$~mm); il risultato dipende però dalla tolleranza scelta e non dall'accuratezza del modello fisico, che non è stata oggetto di validazione (non è disponibile un riferimento sperimentale).
 
 \subsection{Regolarità e rispetto dei vincoli}
 
@@ -77,14 +78,21 @@ Le traiettorie dei task cinematici sono state usate come ingresso della dinamica
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{analysis/id_task3.png}
+    \includegraphics[width=0.95\linewidth]{tasks/task2_press_middle_E4_dynamics}
+    \caption{Task 2 (pressione del tasto E4 con il medio): andamento temporale delle coppie articolari, utilizzo percentuale rispetto ai limiti degli attuatori e potenza meccanica calcolati tramite dinamica inversa.}
+    \label{fig:id_task2}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{analysis/id_task3}
     \caption{Task 3 (triade): componenti della coppia sul pitch del polso, su un giunto del medio e su un giunto del mignolo.}
     \label{fig:id_task3}
 \end{figure}
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.85\linewidth]{analysis/id_task4.png}
+    \includegraphics[width=0.85\linewidth]{analysis/id_task4}
     \caption{Task 4 (salto d'ottava): forza esercitata dal carrello sulla mano (sinistra) e coppia sul pitch del polso (destra).}
     \label{fig:id_task4}
 \end{figure}
@@ -98,7 +106,7 @@ La dualità~\eqref{eq:duality} permette di calcolare, lungo la simulazione di co
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{analysis/statics_touch.png}
+    \includegraphics[width=\linewidth]{analysis/statics_touch}
     \caption{Forza di contatto (sopra) e coppie di compensazione $-\boldsymbol J^\top\boldsymbol F_c$ (sotto) sui giunti attivi del medio (J1, J2: polso; J10--J12: dito) per i profili pp, mf e ff.}
     \label{fig:statics_touch}
 \end{figure}
@@ -119,7 +127,11 @@ La dualità~\eqref{eq:duality} permette di calcolare, lungo la simulazione di co
     \label{tab:statics}
 \end{table}
 
-I risultati mettono in evidenza due aspetti. Primo, il polso sopporta quasi tutto il carico di contatto: il pitch $J_2$ contribuisce per circa il $96\%$ del modulo del vettore delle coppie, come previsto dall'ellissoide di forza (Sezione~\ref{sec:manipulability_ellipsoids}), perché la forza verticale ha attraverso il polso una leva più grande che attraverso le falangi. Secondo, la coppia di compensazione sul pitch confrontata con quella gravitazionale ($0{,}22$~N$\cdot$m) vale circa 0,6, 1,5 e 3,1 volte per pp, mf e ff: nei tocchi forti il carico di contatto prevale sul peso della mano. Per ff la coppia sul giunto del dito J11 (192~mN$\cdot$m) supera il limite nominale di $100$~mN$\cdot$m, mentre quella sul pitch del polso (674~mN$\cdot$m) resta entro il limite di $1$~N$\cdot$m: è il giunto del dito, e non il polso, a dimensionare il tocco forte. Poiché i limiti di coppia sono ipotesi, la conclusione solida è qualitativa.
+I risultati mettono in evidenza due aspetti.
+Primo, il polso sopporta quasi tutto il carico di contatto: il pitch $J_2$ contribuisce per circa il $96\%$ del modulo del vettore delle coppie, come previsto dall'ellissoide di forza (Sezione~\ref{sec:manipulability_ellipsoids}), perché la forza verticale ha attraverso il polso una leva più grande che attraverso le falangi. 
+Secondo, la coppia di compensazione sul pitch confrontata con quella gravitazionale ($0{,}22$~N$\cdot$m) vale circa 0,6, 1,5 e 3,1 volte per pp, mf e ff: nei tocchi forti il carico di contatto prevale sul peso della mano.
+Per ff la coppia sul giunto del dito J11 (192~mN$\cdot$m) supera il limite nominale di $100$~mN$\cdot$m, mentre quella sul pitch del polso (674~mN$\cdot$m) resta entro il limite di $1$~N$\cdot$m: è il giunto del dito, e non il polso, a dimensionare il tocco forte. 
+Poiché i limiti di coppia sono ipotesi, la conclusione solida è qualitativa.
 
 \section{Validazione del controllo dinamico del tocco}
 \label{sec:val_controllo}
@@ -154,7 +166,28 @@ Il controllore ibrido del Capitolo~\ref{ch:controllo} è stato validato con una 
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{task5_rigid/task5_rigid_force_comparison.png}
+    \begin{minipage}{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{tasks/task5rb_pp_keys.png}
+        {\footnotesize (a) \textit{Pianissimo} (pp)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{tasks/task5rb_mf_keys.png}
+        {\footnotesize (b) \textit{Mezzoforte} (mf)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{tasks/task5rb_ff_tau0.25_keys.png}
+        {\footnotesize (c) \textit{Fortissimo} (ff, $\tau_{\max}=0{,}25$~N$\cdot$m)}
+    \end{minipage}
+    \caption{Task 5: risposta del tasto E4 nei tre profili dinamici del modello a corpi rigidi, evidenziando la diversa velocità di discesa e profondità di penetrazione.}
+    \label{fig:task5_keys_profiles}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{task5_rigid/task5_rigid_force_comparison}
     \caption{Forza di contatto (sopra) e quota del polpastrello (sotto) per i profili pp, mf e ff: modello a corpi rigidi con controllo nello spazio operativo (a colori) a confronto con il modello con inerzia uniforme della versione iniziale dello studio (in grigio) e con la forza desiderata (tratteggio).}
     \label{fig:touch}
 \end{figure}

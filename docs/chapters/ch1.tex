@@ -23,7 +23,7 @@ Il progetto utilizza il motore fisico MuJoCo per simulare due mani robotiche sos
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.65\linewidth]{public/robopianist.png}
+    \includegraphics[width=0.65\linewidth]{public/robopianist}
     \caption[In figura l'ambiente di simulazione per l'esecuzione pianistica di RoboPianist utilizzando il motore fisico open-source MuJoCo.]{In figura l'ambiente di simulazione per l'esecuzione pianistica di RoboPianist utilizzando il motore fisico open-source MuJoCo. 
     Esso è costituito da una tastiera digitale a grandezza naturale da 88 tasti e da due mani robotiche Shadow Dexterous Hands, ciascuna dotata di 24 gradi di libertà.
     Fonte:~\cite{robopianist2023}.}
@@ -52,14 +52,14 @@ A differenza dei robot convenzionali basati sull'inversione dello Jacobiano e su
 Il sistema è progettato per auto-istruirsi (\textit{self-taught}) interagendo direttamente con lo strumento: valutando i propri errori acustici e di posizionamento, la mano affina iterativamente la coordinazione e la fluidità dei movimenti. 
 
 La mano utilizza quattro dita azionate da tendini e controllate da piccoli motori elettrici, progettati per imitare la meccanica della mano umana. 
-Inoltre, un sistema di reti neurali analizzano il suono della melodia e lo convertono nei comandi motori necessari per riprodurla.
+Inoltre, un sistema di reti neurali analizza il suono della melodia e lo convertono nei comandi motori necessari per riprodurla.
 
 Il robot pianista rappresenta una dimostrazione di fattibilità per quella che i ricercatori chiamano “robotica percettiva”: un modello in cui il sistema percepisce l'ambiente circostante, sperimenta movimenti e si autocorregge senza ricorrere a dati di addestramento esaustivi. 
 Secondo gli studiosi, questo stesso approccio potrebbe in futuro offrire assistenza alle persone in modi molto più personali e intuitivi rispetto a quanto facciano gli attuali robot progettati per compiti specifici.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.5\linewidth]{public/robohand.png}
+    \includegraphics[width=0.5\linewidth]{public/robohand}
     \caption[Melodia tratta da \textit{Perception in action}: un sistema robotico in grado di imparare autonomamente a suonare delle melodie musicali.]{Melodia tratta da \textit{Perception in action}: un sistema robotico in grado di imparare autonomamente a suonare delle melodie musicali.
     Fonte:~\cite{usc_pianohand_2026}.}
     \label{fig:robohand}
@@ -105,7 +105,7 @@ La coppia motrice non è applicata direttamente sull'asse di rotazione, ma è ge
     \caption[Profili di attivazione motoria della \textit{Musician Hand} e sequenze di attivazione motoria.]{(a) Profili di attivazione motoria della \textit{Musician Hand}: per la riproduzione delle melodie sono stati definiti quattro profili di attivazione pre-programmati. 
     La funzione di controllo impiega un'approssimazione esponenziale della dinamica di attivazione-contrazione muscolare [50--52]. 
     Per emulare il fisiologico tono muscolare e garantire la prontezza operativa, ciascun profilo è inizializzato al 5\% dell'attivazione massima, raggiungendo successivamente quattro distinti livelli di plateau dell'intensità ($K_{1-4}$) regolati da specifiche costanti di tempo ($\tau_{1-4}$). 
-    Tale approccio genera quattro differenti meccaniche di interazione con la tastiera e da vita a variazioni precise nell'attacco, nel volume e nel decadimento acustico della nota. 
+    Tale approccio genera quattro differenti meccaniche di interazione con la tastiera e dà vita a variazioni precise nell'attacco, nel volume e nel decadimento acustico della nota. 
     (b) Sequenze di attivazione motoria: esempio dei segnali di controllo inviati agli attuatori per la trazione dei tendini e la conseguente pressione dei tasti.
     Fonte:~\cite{perception_action_2025}.}
     \label{fig:musician_hand}
@@ -136,6 +136,7 @@ In questa prospettiva, la partitura musicale smette di essere un semplice costru
     \centering
     \includegraphics[width=0.75\linewidth]{public/robotic_hand_plays_piano.jpeg}
     \caption{Rappresentazione della mano robotica al pianoforte.}
+    \label{fig:robotic_hand_plays_piano}
 \end{figure}
 
 \subsection{L'esecuzione pianistica come benchmark per la robotica}

@@ -7,6 +7,7 @@ from . import (
     task4_octave_jump,
     task5_scale,
     task6_fra_martino,
+    task7_duet,
 )
 
 __all__ = [
@@ -23,4 +24,5 @@ __all__ = [
     "task4_octave_jump",
     "task5_scale",
     "task6_fra_martino",
+    "task7_duet",
 ]

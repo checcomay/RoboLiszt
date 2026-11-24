@@ -39,7 +39,7 @@ def _clean(d: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", "--task", dest="tasks", type=int, nargs="+",
-                    default=[1, 2, 3, 4, 5, 6], choices=range(1, 7))
+                    default=[1, 2, 3, 4, 5, 6, 7], choices=range(1, 8))
     ap.add_argument("--fingers", nargs="+", default=list(FINGER_ORDER), choices=FINGER_ORDER)
     ap.add_argument("--hands", nargs="+", default=["left", "right"], choices=["left", "right"],
                     help="hands to run for task 5 (scale)")

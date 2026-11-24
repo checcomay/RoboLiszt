@@ -2,7 +2,8 @@
 
     python scripts/render_task.py data/trajectories/task2_press_middle_E4.npz
     python scripts/render_task.py data/trajectories/task2_press_middle_E4.npz --frame 0.55 0.9
-    python scripts/render_task.py data/trajectories/task3_chord_C4E4G4.npz --save
+    python scripts/render_task.py data/trajectories/task5_scale_left.npz --crossing
+    python scripts/render_task.py data/trajectories/task6_fra_martino.npz --save --fps 20
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from hand_robot.audio.from_tasks import render_notes_wav
 from hand_robot.piano.keybed import KeyBed
 from hand_robot.tasks.common import Scene, TaskResult
-from hand_robot.tasks.sequence import scene_for_result
+from hand_robot.tasks.sequence import is_dual_hand, task_scene_and_tips
 from hand_robot.visualization.renderer import VIEWS, Scene3D, auto_views, build_figure
 
 
@@ -41,6 +42,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("npz")
     ap.add_argument("--frame", type=float, nargs="*", default=None, help="instants [s]: save one PNG each in docs/images/tasks")
+    ap.add_argument("--crossing", action="store_true", help="PNG sequence around every thumb-under / finger-over-thumb event (task 5)")
     ap.add_argument("--save", action="store_true", help="write video (MP4 + audio with ffmpeg, else GIF) in docs/videos")
     ap.add_argument("--views", default="auto", help="auto | comma list of iso,side,top,front")
     ap.add_argument("--fps", type=float, default=30.0, help="video frames per second of trajectory time (sets --step)")
@@ -50,7 +52,6 @@ def main() -> None:
     ap.add_argument("--no-trace", action="store_true")
     ap.add_argument("--dpi", type=int, default=100)
     ap.add_argument("--no-audio", action="store_true")
-    ap.add_argument("--crossing", action="store_true", help="PNG sequence around every thumb-under / finger-over-thumb event (task 5)")
     a = ap.parse_args()
 
     if a.save or a.frame is not None or a.crossing:
@@ -59,35 +60,41 @@ def main() -> None:
     import matplotlib.pyplot as plt
     from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 
-    scene = Scene()
     res = TaskResult.load(a.npz)
-    scene = scene_for_result(Scene(), res)
     if not res.phase:
         res.phase = ["task"] * len(res.t)
-
+    scene, tips = task_scene_and_tips(Scene(), res)
     views = [v for v in (auto_views(res.name) if a.views == "auto" else a.views).split(",") if v in VIEWS]
     if not views:
         raise SystemExit(f"Invalid --views '{a.views}' (choose from {', '.join(VIEWS)})")
 
-    tips = scene.tip_traj(res)
     kres = None
     try:
         kres = KeyBed(scene.kb, scene.config).run(res.t, tips)
-        print(f"{len(kres.notes)} note(s):", ", ".join(f"{kres.names[m]}@{t:.2f}s v{v}" for t, m, v, _ in kres.notes) or "none")
+        print(f"{len(kres.notes)} note(s):",
+              ", ".join(f"{kres.names[m]}@{t:.2f}s v{v}" for t, m, v, _ in kres.notes) or "none")
     except Exception as e:
         print(f"keybed not available ({e}): keys will not move")
 
     sc3 = Scene3D(scene, res, kres, tips=tips)
 
-    # Forward-kinematics self-check: posed tip frames must match scene.tip_traj
+    # Forward-kinematics self-check
     f0 = int(np.argmin(np.abs(res.t - res.t[len(res.t) // 2])))
-    _, M = sc3.pose.world(res.q[f0], res.base[f0])
-    err = max(
-        np.linalg.norm(M[sc3.pose.keys.index(f"tip_{b}")][:3, 3] - tips[f0, j])
-        for j, b in enumerate(scene.robot.branches)
-    )
+    if is_dual_hand(res):
+        _, Ml = sc3.pose.world(sc3.q_left[f0], sc3.base_left[f0])
+        _, Mr = sc3.pose.world(sc3.q_right[f0], sc3.base_right[f0])
+        err_l = max(np.linalg.norm(Ml[sc3.pose.keys.index(f"tip_{b}")][:3, 3] - tips[f0, j]) for j, b in
+                    enumerate(scene.robot.branches))
+        err_r = max(
+            np.linalg.norm(Mr[sc3.pose.keys.index(f"tip_{b}")][:3, 3] * np.array([1.0, -1.0, 1.0]) - tips[f0, 5 + j])
+            for j, b in enumerate(scene.robot.branches))
+        err = max(err_l, err_r)
+    else:
+        _, M = sc3.pose.world(res.q[f0], res.base[f0])
+        err = max(np.linalg.norm(M[sc3.pose.keys.index(f"tip_{b}")][:3, 3] - tips[f0, j]) for j, b in
+                  enumerate(scene.robot.branches))
     status = "OK" if err < 1e-5 else "<-- MISMATCH: link frames or carriage offset differ from mesh convention"
-    print(f"FK check: tip frames vs scene.tip_traj, max distance {1e3 * err:.4f} mm {status}")
+    print(f"FK check: tip frames vs tips, max distance {1e3 * err:.4f} mm {status}")
 
     out_img, out_vid = ROOT / "docs" / "images" / "tasks", ROOT / "docs" / "videos"
     size = (6.2 * len(views), 5.6)

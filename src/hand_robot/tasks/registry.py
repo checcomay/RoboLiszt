@@ -12,6 +12,7 @@ from . import (
     task4_octave_jump,
     task5_scale,
     task6_fra_martino,
+    task7_duet,
 )
 
 
@@ -57,7 +58,7 @@ def build_jobs(
     include_variants: bool = True,
 ) -> list[TaskSpec]:
     """Return the ordered list of TaskSpec jobs to execute (Tasks 1-6)."""
-    selected = set(tasks or [1, 2, 3, 4, 5, 6])
+    selected = set(tasks or [1, 2, 3, 4, 5, 6, 7])
     fingers = fingers or list(FINGER_ORDER)
     hands = hands or ["left", "right"]
     jobs: list[TaskSpec] = []
@@ -94,5 +95,8 @@ def build_jobs(
 
     if 6 in selected:
         jobs.append(TaskSpec(6, "task 6 (Fra Martino)", lambda s: task6_fra_martino.run(s)))
+
+    if 7 in selected:
+        jobs.append(TaskSpec(7, "task 7 (duet 3/4)", lambda s: task7_duet.run(s)))
 
     return jobs
