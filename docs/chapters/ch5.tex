@@ -259,9 +259,10 @@ Gli scarti (Tabella~\ref{tab:urdf_check}) sono dell'ordine della precisione di s
 \section{Pianificazione della traiettoria e sequenze musicali}
 \label{sec:trajectory_planning}
 
-La pianificazione della traiettoria genera gli andamenti temporali di riferimento per i controllori del manipolatore nel rispetto dei limiti cinematici e senza introdurre sollecitazioni impulsive sugli attuatori. Un principio fondamentale consiste nel separare il \textbf{percorso geometrico} dalla \textbf{legge oraria}: indicata con $s\in[0,1]$ un'ascissa curvilinea normalizzata,
+La pianificazione della traiettoria genera gli andamenti temporali di riferimento per i controllori del manipolatore nel rispetto dei limiti cinematici e senza introdurre sollecitazioni impulsive sugli attuatori.
+Un principio fondamentale consiste nel separare il \textbf{percorso geometrico} dalla \textbf{legge oraria}: indicata con $s\in[0,1]$ un'ascissa curvilinea normalizzata,
 \begin{equation}
-    \boldsymbol{p}(t) = \boldsymbol{p}\!\big(s(t)\big), \qquad
+    \boldsymbol{p}(t) = \boldsymbol{p} \big(s(t)\big), \qquad
     \dot{\boldsymbol{p}}(t) = \frac{d\boldsymbol{p}}{ds}\,\dot{s}(t), \qquad
     \ddot{\boldsymbol{p}}(t) = \frac{d^2\boldsymbol{p}}{ds^2}\,\dot{s}^2(t) + \frac{d\boldsymbol{p}}{ds}\,\ddot{s}(t)
 \end{equation}

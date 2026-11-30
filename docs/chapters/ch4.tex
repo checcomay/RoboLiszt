@@ -5,7 +5,7 @@
 Questo capitolo presenta i principi del controllo del moto e della forza applicati al polpastrello di \textit{RoboLiszt} e li confronta con simulazioni. Si parte dalla differenza tra controllare i singoli giunti e controllare direttamente le coordinate $(x,y,z)$ del polpastrello (Sezione~\ref{sec:ctrl_spazi}); si mostra perché un controllo di sola posizione non è adatto quando c'è contatto (Sezione~\ref{sec:ctrl_interazione}); si introduce il controllo di impedenza (Sezione~\ref{sec:ctrl_impedenza}) e infine il controllo ibrido forza/posizione, che è quello adottato per il tocco pianistico (Sezione~\ref{sec:ctrl_ibrido}).
 
 \paragraph{Condizioni delle simulazioni.}
-TTutti i risultati di questo capitolo costituiscono uno studio comparativo dedicato (\texttt{scripts/run\_control\_study.py}), distinto dai sette task applicativi del Capitolo~\ref{ch:software}, e provengono da simulazioni in Python con il \emph{modello dinamico a corpi rigidi} del Capitolo~\ref{ch:dynamics}, ridotto ai due giunti del polso e ai giunti del dito che tocca (i restanti giunti restano fermi; la matrice d'inerzia, i termini di velocità e gravità e lo Jacobiano del modello ridotto coincidono con i blocchi corrispondenti del modello completo).
+Tutti i risultati di questo capitolo costituiscono uno studio comparativo dedicato (\texttt{scripts/run\_control\_study.py}), distinto dai sette task applicativi del Capitolo~\ref{ch:software}, e provengono da simulazioni in Python con il \emph{modello dinamico a corpi rigidi} del Capitolo~\ref{ch:dynamics}, ridotto ai due giunti del polso e ai giunti del dito che tocca (i restanti giunti restano fermi; la matrice d'inerzia, i termini di velocità e gravità e lo Jacobiano del modello ridotto coincidono con i blocchi corrispondenti del modello completo).
 L'impianto è integrato a $2$~kHz con il termine viscoso trattato implicitamente e i controllori girano a $1$~kHz.
 Il contatto col tasto è una molla di $300$~N/m con smorzatore di $5$~N$\cdot$s/m e fondo corsa a $8$~mm con rigidezza di $8000$~N/m.
 Il dito è il medio sul tasto E4, la compensazione di gravità e attrito è volutamente errata del $15\%$ e i controllori rispettano i limiti di coppia degli attuatori (polso $1$~N$\cdot$m; dito $0{,}25$~N$\cdot$m nelle prove di confronto: con il limite nominale di $0{,}1$~N$\cdot$m il dito non sviluppa forze maggiori di circa $2{,}7$~N, Sezione~\ref{sec:val_controllo}).
@@ -42,6 +42,41 @@ dove $\boldsymbol{e}_q=\boldsymbol{q}_d-\boldsymbol{q}$ è l'errore articolare e
 Scegliendo $\boldsymbol{K}_P=\omega_n^2\boldsymbol{I}$ e $\boldsymbol{K}_D=2\zeta\omega_n\boldsymbol{I}$, ciascun giunto risponde con pulsazione naturale $\omega_n$ e rapporto di smorzamento $\zeta$ uniformi, indipendentemente dalla configurazione e dalla forte disparità di inerzia tra polso e falangi distali (Sezione~\ref{sec:dir_inv}).
 
 In tutti gli schemi nello spazio dei giunti, tuttavia, poiché $\delta\boldsymbol{p}_e=\boldsymbol{J}_P\,\delta\boldsymbol{q}$, il controllore non osserva direttamente l'errore cartesiano: l'accuratezza del polpastrello dipende dalla cinematica inversa e dalla qualità del modello, e non è possibile regolare direttamente le forze di contatto.
+
+\paragraph{Modello SISO del controllo decentralizzato.}
+In uno schema puramente decentralizzato, l'equazione del moto~\eqref{eq:lagrange} viene riscritta per il singolo giunto $i$-esimo isolando la componente inerziale diagonale media $\bar{m}_{ii}$ e confinando tutti gli effetti di accoppiamento non lineare in un disturbo equivalente $d_i$:
+\begin{equation}
+    \bar{m}_{ii}\,\ddot{q}_i + f_{v,i}\,\dot{q}_i + d_i(\boldsymbol{q},\dot{\boldsymbol{q}},\ddot{\boldsymbol{q}}) = \tau_i,
+    \qquad
+    d_i = \big(m_{ii}(\boldsymbol{q})-\bar{m}_{ii}\big)\ddot{q}_i + \sum_{j\neq i} m_{ij}(\boldsymbol{q})\ddot{q}_j + \sum_{j=1}^n c_{ij}(\boldsymbol{q},\dot{\boldsymbol{q}})\dot{q}_j + g_i(\boldsymbol{q})
+\end{equation}
+Nei manipolatori industriali dotati di elevati rapporti di riduzione $k_{r,i}$, il disturbo $d_i$ riportato all'asse motore risulta attenuato di un fattore $1/k_{r,i}$ e l'inerzia riflessa è dominata dal rotore, rendendo efficaci regolatori locali PD/PID indipendenti. In una mano antropomorfa leggera come \textit{RoboLiszt}, dove gli accoppiamenti tra polso e falangi e la coppia gravitazionale incidono in modo sostanziale, il controllo decentralizzato rimane adeguato soltanto per moti lenti in spazio libero (Task~1), mentre la regolazione accurata richiede compensazione centralizzata.
+
+\paragraph{Analisi di stabilità via Lyapunov per il PD con compensazione di gravità.}
+Nel problema di regolazione verso una postura costante $\boldsymbol{q}_d$ ($\dot{\boldsymbol{q}}_d=\boldsymbol{0}$, $\boldsymbol{e}_q=\boldsymbol{q}_d-\boldsymbol{q}$, $\dot{\boldsymbol{e}}_q=-\dot{\boldsymbol{q}}$) in assenza di contatto, applicando la legge~\eqref{eq:ctrl_joint} con compensazione esatta ($\hat{\boldsymbol{g}}=\boldsymbol{g}$) si considera la funzione candidata di Lyapunov, somma dell'energia cinetica del manipolatore e dell'energia potenziale elastica virtuale indotta dal guadagno $\boldsymbol{K}_P \succ \boldsymbol{0}$:
+\begin{equation}
+    V(\boldsymbol{e}_q,\dot{\boldsymbol{q}}) = \frac{1}{2}\dot{\boldsymbol{q}}^\top\boldsymbol{M}(\boldsymbol{q})\dot{\boldsymbol{q}} + \frac{1}{2}\boldsymbol{e}_q^\top\boldsymbol{K}_P\boldsymbol{e}_q > 0
+    \qquad \forall\,(\boldsymbol{e}_q,\dot{\boldsymbol{q}})\neq(\boldsymbol{0},\boldsymbol{0})
+\end{equation}
+Derivando lungo le traiettorie del sistema~\eqref{eq:lagrange} e sostituendo $\boldsymbol{M}\ddot{\boldsymbol{q}}=\boldsymbol{\tau}-\boldsymbol{C}\dot{\boldsymbol{q}}-\boldsymbol{F}_v\dot{\boldsymbol{q}}-\boldsymbol{g}$ si ottiene:
+\begin{equation}
+    \dot{V} = \dot{\boldsymbol{q}}^\top\big(\boldsymbol{K}_P\boldsymbol{e}_q - \boldsymbol{K}_D\dot{\boldsymbol{q}} - \boldsymbol{F}_v\dot{\boldsymbol{q}}\big) + \frac{1}{2}\dot{\boldsymbol{q}}^\top\big(\dot{\boldsymbol{M}}(\boldsymbol{q}) - 2\boldsymbol{C}(\boldsymbol{q},\dot{\boldsymbol{q}})\big)\dot{\boldsymbol{q}} - \dot{\boldsymbol{q}}^\top\boldsymbol{K}_P\boldsymbol{e}_q
+\end{equation}
+Per la proprietà di antisimmetria di $\dot{\boldsymbol{M}}-2\boldsymbol{C}$ (Sezione~\ref{sec:lagrange}), il termine quadratico centrale si annulla identicamente, lasciando:
+\begin{equation}
+    \dot{V}(\boldsymbol{e}_q,\dot{\boldsymbol{q}}) = -\dot{\boldsymbol{q}}^\top(\boldsymbol{K}_D + \boldsymbol{F}_v)\dot{\boldsymbol{q}} \le 0
+\end{equation}
+Poiché $\dot{V}$ è solo semidefinita negativa, la stabilità asintotica globale discende dal \textbf{principio di invarianza di LaSalle}: sull'insieme in cui $\dot{V}=0$ si ha $\dot{\boldsymbol{q}}=\boldsymbol{0}$ e dunque $\ddot{\boldsymbol{q}}=\boldsymbol{0}$, da cui l'equazione del moto in anello chiuso implica $\boldsymbol{K}_P\boldsymbol{e}_q=\boldsymbol{0}$, ovvero $\boldsymbol{e}_q=\boldsymbol{0}$ per la definita positività di $\boldsymbol{K}_P$.
+
+\paragraph{Effetto delle incertezze parametriche nel controllo a dinamica inversa.}
+Nella legge a coppia calcolata~\eqref{eq:computed_torque}, le stime $\hat{\boldsymbol{M}}$ e $\hat{\boldsymbol{n}}=\hat{\boldsymbol{C}}\dot{\boldsymbol{q}}+\hat{\boldsymbol{F}}_v\dot{\boldsymbol{q}}+\hat{\boldsymbol{g}}$ differiscono inevitabilmente dal sistema reale (nelle simulazioni seguenti viene introdotto un errore deliberato del $15\%$ sui termini di gravità e velocità). Posti $\Delta\boldsymbol{M}=\boldsymbol{M}-\hat{\boldsymbol{M}}$ e $\Delta\boldsymbol{n}=\boldsymbol{n}-\hat{\boldsymbol{n}}$, la sostituzione in~\eqref{eq:lagrange} produce l'equazione dell'errore perturbata:
+\begin{equation}
+    \ddot{\boldsymbol{e}}_q + \boldsymbol{K}_D\dot{\boldsymbol{e}}_q + \boldsymbol{K}_P\boldsymbol{e}_q = \boldsymbol{\eta}(\boldsymbol{q},\dot{\boldsymbol{q}},\ddot{\boldsymbol{q}}_d),
+    \qquad
+    \boldsymbol{\eta} = \boldsymbol{M}^{-1}(\boldsymbol{q})\big(\Delta\boldsymbol{M}\,\boldsymbol{y} + \Delta\boldsymbol{n}\big)
+    \label{eq:ct_mismatch}
+\end{equation}
+Il termine non lineare $\boldsymbol{\eta}$ introduce un errore residuo a regime (che a velocità nulla vale $\boldsymbol{e}_{q,\infty}=\boldsymbol{K}_P^{-1}\boldsymbol{M}^{-1}\Delta\boldsymbol{g}$), attenuabile innalzando la banda $\omega_n$ oppure introducendo un'azione integrale sull'errore.
 
 \begin{figure}[!ht]
     \centering
@@ -157,6 +192,13 @@ La differenza non sta quindi nell'accuratezza in spazio libero, ma in \emph{ciò
 \section{Controllo di interazione}
 \label{sec:ctrl_interazione}
 
+Quando l'organo terminale scambia forze con l'ambiente circostante, il problema di controllo non può più essere affrontato come puro inseguimento cinematico.
+In letteratura le strategie di controllo dell'interazione si suddividono in due grandi famiglie:
+\begin{itemize}
+    \item \textbf{Controllo indiretto della forza:} la forza di contatto non viene regolata tramite una retroazione esplicita verso un riferimento $F_d$, bensì controllata indirettamente modulando la relazione dinamica (o statica) tra deviazione di posizione e forza di reazione. Vi rientrano la \emph{cedevolezza passiva} (ottenuta tramite elementi elastici meccanici o attuazione a tendini, come nella \textit{Musician Hand} del Capitolo~1), il \emph{controllo di cedevolezza attiva} (\textit{compliance/stiffness control}, che impone una rigidezza statica virtuale $\boldsymbol{K}_d$) e i più generali \textbf{controllo di impedenza} e \textbf{controllo di ammettenza} (Sezione~\ref{sec:ctrl_impedenza}).
+    \item \textbf{Controllo diretto della forza:} impone l'inseguimento di un riferimento esplicito di forza $\boldsymbol{F}_d(t)$ chiudendo un anello di retroazione sulla misura della forza di contatto $\boldsymbol{F}_m$. Comprende il \emph{controllo di forza con anello interno di posizione o velocità} e il \textbf{controllo ibrido forza/posizione} (Sezione~\ref{sec:ctrl_ibrido}), che partiziona lo spazio operativo in sottospazi ortogonali dedicati rispettivamente alla regolazione del moto e della forza.
+\end{itemize}
+
 \subsection{Il contatto come ambiente rigido}
 
 Quando il polpastrello tocca il tasto, il tasto è un ambiente con rigidezza $k_e$ (nel modello, $300$~N/m fino al fondo corsa e $8000$~N/m oltre). Un controllore di sola posizione che impone un riferimento $z_d$ \emph{sotto} la superficie lo \emph{vincola} a una posizione che non può raggiungere, e la forza di contatto non è una grandezza controllata ma il risultato dell'equilibrio tra due molle in serie. Con un controllore operativo di rigidezza $K$ e un tasto di rigidezza $k_e$ l'equilibrio statico dà
@@ -201,13 +243,27 @@ Con la dinamica operativa $\boldsymbol\Lambda\ddot{\boldsymbol p}_e=\boldsymbol 
 \begin{equation}
     \boldsymbol F=\boldsymbol\Lambda\ddot{\boldsymbol p}_d-\boldsymbol\Lambda\boldsymbol M_d^{-1}\left(\boldsymbol D_d\dot{\boldsymbol e}+\boldsymbol K_d\boldsymbol e\right)+\left(\boldsymbol\Lambda\boldsymbol M_d^{-1}-\boldsymbol I\right)\boldsymbol F_{\rm ext}
 \end{equation}
-e $\boldsymbol\tau=\boldsymbol J_P^\top\boldsymbol F$ come in~\eqref{eq:ctrl_op}. Se $\boldsymbol M_d=\boldsymbol\Lambda$ l'ultimo termine si annulla e non serve misurare la forza: la legge si riduce a un PD cartesiano $\boldsymbol F=\boldsymbol\Lambda\ddot{\boldsymbol p}_d-\boldsymbol D_d\dot{\boldsymbol e}-\boldsymbol K_d\boldsymbol e$ i cui guadagni hanno il significato fisico di rigidezza e smorzamento \emph{virtuali}.
+e $\boldsymbol\tau=\boldsymbol J_P^\top\boldsymbol F$ come in~\eqref{eq:ctrl_op}.
+Se $\boldsymbol M_d=\boldsymbol\Lambda$ l'ultimo termine si annulla e non serve misurare la forza: la legge si riduce a un PD cartesiano $\boldsymbol F=\boldsymbol\Lambda\ddot{\boldsymbol p}_d-\boldsymbol D_d\dot{\boldsymbol e}-\boldsymbol K_d\boldsymbol e$ i cui guadagni hanno il significato fisico di rigidezza e smorzamento \emph{virtuali}.
 Questa è la versione implementata; la formulazione con $\boldsymbol M_d\neq\boldsymbol\Lambda$, che richiede la misura della forza, non è stata realizzata.
 
-\paragraph{Dualità con il controllo di ammettenza.}
-Lo schema descritto realizza un controllo di \emph{impedenza} in senso stretto (causa: moto $\boldsymbol{p}_e,\dot{\boldsymbol{p}}_e$; effetto: forza/coppia comandata $\boldsymbol{\tau}$), adatto ad attuatori controllabili in coppia.
-Il suo duale è il \textbf{controllo di ammettenza}, in cui la forza di contatto misurata $\boldsymbol{F}_{\rm ext}$ entra come ingresso nella dinamica desiderata~\eqref{eq:impedance} per generare un riferimento di posizione modificato $\boldsymbol{p}_r(t)$, poi inseguito da un anello interno di posizione.
-L'ammettenza è diffusa sui manipolatori industriali privi di interfaccia in coppia, ma richiede un sensore di forza e soffre di instabilità su ambienti molto rigidi (come il fondo corsa del tasto); in \textit{RoboLiszt}, disponendo del modello dinamico diretto in coppia, si è privilegiata la formulazione in impedenza e, successivamente, il controllo ibrido.
+\paragraph{Impedenza, ammettenza e bilancio di passività.}
+Nel dominio di Laplace, la relazione dinamica~\eqref{eq:impedance} definisce l'\textbf{impedenza meccanica desiderata} $\boldsymbol{Z}_d(s)$ (che mappa uno spostamento in una forza) e la sua duale \textbf{ammettenza} $\boldsymbol{Y}_d(s)$ (che mappa una forza misurata in uno spostamento correttivo):
+\begin{equation}
+    \boldsymbol{F}_{\rm ext}(s) = \boldsymbol{Z}_d(s)\,\boldsymbol{E}(s), \qquad
+    \boldsymbol{Z}_d(s) = \boldsymbol{M}_d s^2 + \boldsymbol{D}_d s + \boldsymbol{K}_d, \qquad
+    \boldsymbol{Y}_d(s) = \boldsymbol{Z}_d(s)^{-1}
+    \label{eq:imp_adm_laplace}
+\end{equation}
+Le due formulazioni rispondono a causalità opposte: il controllo di \emph{impedenza} richiede attuatori comandabili in coppia ed è intrinsecamente robusto al contatto con superfici molto rigide (come il fondo corsa del tasto), ma risente di attriti e incertezze dinamiche in spazio libero; il controllo di \emph{ammettenza} calcola un riferimento modificato $\boldsymbol{p}_r(s)=\boldsymbol{p}_d(s)+\boldsymbol{Y}_d(s)\boldsymbol{F}_{\rm ext}(s)$ per un anello interno di posizione, offrendo alta precisione in moto libero ma risultando soggetto a instabilità quando la rigidezza ambientale $k_e$ è molto elevata rispetto alla banda dell'anello interno.
+
+Un vantaggio teorico molto importante dell'impedenza risiede nella \textbf{passività alla porta di interazione}.
+Per una posizione virtuale costante ($\dot{\boldsymbol{e}}=\dot{\boldsymbol{p}}_e$) e matrici $\boldsymbol{M}_d,\boldsymbol{D}_d,\boldsymbol{K}_d$ simmetriche definite positive, l'energia immagazzinata dal sistema virtuale $H(\boldsymbol{e},\dot{\boldsymbol{e}})=\frac{1}{2}\dot{\boldsymbol{e}}^\top\boldsymbol{M}_d\dot{\boldsymbol{e}}+\frac{1}{2}\boldsymbol{e}^\top\boldsymbol{K}_d\boldsymbol{e}$ soddisfa:
+\begin{equation}
+    \dot{H} = \dot{\boldsymbol{e}}^\top\big(\boldsymbol{M}_d\ddot{\boldsymbol{e}}+\boldsymbol{K}_d\boldsymbol{e}\big) = \boldsymbol{F}_{\rm ext}^\top\dot{\boldsymbol{e}} - \dot{\boldsymbol{e}}^\top\boldsymbol{D}_d\dot{\boldsymbol{e}} \le \boldsymbol{F}_{\rm ext}^\top\dot{\boldsymbol{e}}
+\end{equation}
+Integrando nel tempo si ottiene $\int_0^t \boldsymbol{F}_{\rm ext}^\top\dot{\boldsymbol{p}}_e\,d\tau \ge H(t)-H(0) \ge -H(0)$: il manipolatore controllato si comporta come un sistema fisicamente passivo, garantendo la stabilità dell'interconnessione con qualunque ambiente passivo (quale il tasto elastico-dissipativo).
+Quando si impone $\boldsymbol{M}_d\neq\boldsymbol{\Lambda}$ (rimodellamento dell'inerzia, \textit{inertia shaping}), la retroazione proporzionale a $(\boldsymbol{\Lambda}\boldsymbol{M}_d^{-1}-\boldsymbol{I})\boldsymbol{F}_{\rm ext}$ può invece compromettere la passività a causa di ritardi, campionamento discreto o riduzione eccessiva di $\boldsymbol{M}_d$ rispetto a $\boldsymbol{\Lambda}$; la scelta $\boldsymbol{M}_d=\boldsymbol{\Lambda}$ adottata in \textit{RoboLiszt} evita la misura di forza e preserva la passività intrinseca del contatto.
 
 \begin{figure}[!ht]
     \centering
@@ -278,6 +334,20 @@ Il controllo ibrido separa lo spazio operativo in direzioni controllate in posiz
     \label{eq:hybrid}
 \end{equation}
 Nel tocco pianistico la direzione di pressione ($z$) è vincolata dal tasto e quindi controllata in forza, mentre le direzioni tangenziali ($x,y$) sono libere e restano controllate in posizione: il dito deve premere \emph{il tasto giusto}, senza scivolare su quello adiacente (che dista $23{,}5$~mm), mentre la forza segue il profilo che determina la dinamica del tocco.
+
+\paragraph{Formalismo di Mason e Raibert--Craig: vincoli naturali e artificiali.}
+La decomposizione espressa dalla~\eqref{eq:hybrid} si fonda sul modello geometrico dell'interazione formulato da Mason e tradotto in architettura di controllo da Raibert e Craig. Fissata una \textbf{terna di vincolo} (\textit{constraint frame} $\mathcal{F}_c$) solidale alla superficie di contatto — che nel caso pianistico coincide con la terna del tasto $\mathcal{F}_K$ — i sei gradi di libertà (qui le tre traslazioni $x,y,z$) si ripartiscono in due categorie mutuamente esclusive:
+\begin{itemize}
+    \item \textbf{vincoli naturali:} imposti dalla geometria fisica dell'ambiente. Trascurando l'attrito tangenziale sul tasto, non è possibile esercitare forze di reazione lungo le direzioni libere del piano ($F_x=0$, $F_y=0$), mentre lungo la normale verticale $z$ il moto è ostacolato dalla rigidezza del tasto e arrestato al fondo corsa ($\dot{z}=0$);
+    \item \textbf{vincoli artificiali:} specificati dal compito del controllore esattamente lungo le direzioni complementari ai vincoli naturali, ossia posizione desiderata lungo $x$ e $y$ (per centrare il tasto senza invadere quelli adiacenti) e forza desiderata $F_d(t)$ lungo la normale $z$ (per modulare la dinamica del tocco).
+\end{itemize}
+La matrice diagonale di selezione $\boldsymbol{S}=\mathrm{diag}(1,1,0)$ e il suo complemento $\boldsymbol{I}-\boldsymbol{S}=\mathrm{diag}(0,0,1)$ sono proiettori ortogonali idempotenti che soddisfano la condizione di reciprocità:
+\begin{equation}
+    \boldsymbol{S}^2 = \boldsymbol{S}, \qquad
+    (\boldsymbol{I}-\boldsymbol{S})^2 = \boldsymbol{I}-\boldsymbol{S}, \qquad
+    \boldsymbol{S}(\boldsymbol{I}-\boldsymbol{S}) = \boldsymbol{0}
+\end{equation}
+garantendo che gli errori di posizione e gli errori di forza agiscano su sottospazi ortogonali privi di conflitto strutturale. Nelle fasi di volo libero ($\boldsymbol{S}=\boldsymbol{I}$) tutti e tre gli assi sono controllati in posizione; al superamento della soglia di contatto la macchina a stati commuta a $\boldsymbol{S}=\mathrm{diag}(1,1,0)$, attivando la regolazione di forza lungo $z$.
 
 \begin{figure}[!ht]
     \centering

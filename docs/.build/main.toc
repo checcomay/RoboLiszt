@@ -1,0 +1,165 @@
+\babel@toc {italian}{}\relax 
+\babel@toc {italian}{}\relax 
+\contentsline {chapter}{\numberline {1}Introduzione e scopo del progetto}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Stato dell'arte}{1}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}RoboPianist e il Reinforcement Learning}{1}{subsection.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Apprendimento autonomo: il caso della USC Viterbi}{2}{subsection.1.1.2}%
+\contentsline {subsection}{\numberline {1.1.3}Apprendimento data-driven per task atletici dinamici}{3}{subsection.1.1.3}%
+\contentsline {subsection}{\numberline {1.1.4}Un approccio bio-ispirato}{4}{subsection.1.1.4}%
+\contentsline {subsection}{\numberline {1.1.5}Pianobot: la pianificazione della traiettoria}{5}{subsection.1.1.5}%
+\contentsline {section}{\numberline {1.2}Motivazione della scelta}{6}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}L'esecuzione pianistica come benchmark per la robotica}{6}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {1.2.2}Obiettivi del progetto}{7}{subsection.1.2.2}%
+\contentsline {chapter}{\numberline {2}Modellazione cinematica e statica}{8}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Cinematica diretta}{8}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Catena cinematica aperta}{9}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Architettura della catena cinematica}{9}{subsection.2.1.2}%
+\contentsline {subsection}{\numberline {2.1.3}Applicazione di D-H}{11}{subsection.2.1.3}%
+\contentsline {paragraph}{Criteri di validazione geometrica.}{11}{section*.2}%
+\contentsline {subsection}{\numberline {2.1.4}Catena del polso}{12}{subsection.2.1.4}%
+\contentsline {paragraph}{Matrici elementari.}{13}{section*.3}%
+\contentsline {subsection}{\numberline {2.1.5}Catena cinematica del mignolo}{13}{subsection.2.1.5}%
+\contentsline {subsection}{\numberline {2.1.6}Catene delle dita intermedie}{14}{subsection.2.1.6}%
+\contentsline {subsection}{\numberline {2.1.7}Catena del pollice}{16}{subsection.2.1.7}%
+\contentsline {subsection}{\numberline {2.1.8}Spazio dei giunti}{17}{subsection.2.1.8}%
+\contentsline {section}{\numberline {2.2}Cinematica differenziale}{20}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Jacobiano analitico e geometrico}{20}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Calcolo sistematico dello Jacobiano geometrico}{20}{subsection.2.2.2}%
+\contentsline {paragraph}{Estensione alle strutture ramificate.}{21}{section*.4}%
+\contentsline {subsection}{\numberline {2.2.3}Singolarità cinematiche}{22}{subsection.2.2.3}%
+\contentsline {subsection}{\numberline {2.2.4}Analisi della ridondanza}{22}{subsection.2.2.4}%
+\contentsline {section}{\numberline {2.3}Cinematica inversa}{23}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Inversione differenziale con smorzamento}{24}{subsection.2.3.1}%
+\contentsline {paragraph}{Jacobiano utilizzato.}{24}{section*.5}%
+\contentsline {subsection}{\numberline {2.3.2}Sfruttamento della ridondanza}{24}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}Limiti articolari e vincoli unilaterali}{25}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.4}Cinematica inversa multi-catena}{25}{subsection.2.3.4}%
+\contentsline {subsection}{\numberline {2.3.5}Inseguimento di traiettorie}{25}{subsection.2.3.5}%
+\contentsline {section}{\numberline {2.4}Statica e dualità cineto-statica}{27}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Principio dei lavori virtuali}{27}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Statica con gravità e forze di contatto}{27}{subsection.2.4.2}%
+\contentsline {paragraph}{Struttura ramificata.}{27}{section*.6}%
+\contentsline {paragraph}{Singolarità e statica.}{27}{section*.7}%
+\contentsline {section}{\numberline {2.5}Ellissoidi di manipolabilità}{28}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}Ellissoide di manipolabilità in velocità}{28}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Ellissoide di manipolabilità in forza}{28}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Risultati per i polpastrelli di RoboLiszt}{28}{subsection.2.5.3}%
+\contentsline {paragraph}{Discussione.}{29}{section*.8}%
+\contentsline {chapter}{\numberline {3}Modellazione dinamica}{31}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Equazioni del moto}{31}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Formulazione di Lagrange}{32}{section.3.2}%
+\contentsline {paragraph}{Scelta implementativa.}{32}{section*.9}%
+\contentsline {section}{\numberline {3.3}Formulazione ricorsiva di Newton--Eulero}{32}{section.3.3}%
+\contentsline {paragraph}{Ricorsione in avanti (cinematica).}{32}{section*.10}%
+\contentsline {paragraph}{Ricorsione all'indietro (forze).}{33}{section*.11}%
+\contentsline {paragraph}{Base in moto.}{33}{section*.12}%
+\contentsline {section}{\numberline {3.4}Dinamica diretta e inversa nel modello utilizzato}{34}{section.3.4}%
+\contentsline {paragraph}{Dinamica inversa.}{34}{section*.13}%
+\contentsline {paragraph}{Dinamica diretta.}{34}{section*.14}%
+\contentsline {subsection}{\numberline {3.4.1}Parametri inerziali del modello}{34}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Verifica numerica}{34}{subsection.3.4.2}%
+\contentsline {paragraph}{Condizionamento.}{35}{section*.15}%
+\contentsline {section}{\numberline {3.5}Ellissoide di manipolabilità dinamica}{35}{section.3.5}%
+\contentsline {chapter}{\numberline {4}Controllo del moto e della forza}{37}{chapter.4}%
+\contentsline {paragraph}{Condizioni delle simulazioni.}{37}{section*.16}%
+\contentsline {section}{\numberline {4.1}Controllo nello spazio dei giunti e nello spazio operativo}{37}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Controllo nello spazio dei giunti}{37}{subsection.4.1.1}%
+\contentsline {paragraph}{Modello SISO del controllo decentralizzato.}{38}{section*.17}%
+\contentsline {paragraph}{Analisi di stabilità via Lyapunov per il PD con compensazione di gravità.}{38}{section*.18}%
+\contentsline {paragraph}{Effetto delle incertezze parametriche nel controllo a dinamica inversa.}{39}{section*.19}%
+\contentsline {subsection}{\numberline {4.1.2}Controllo nello spazio operativo}{39}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Confronto in spazio libero}{40}{subsection.4.1.3}%
+\contentsline {section}{\numberline {4.2}Controllo di interazione}{41}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Il contatto come ambiente rigido}{41}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Simulazione}{42}{subsection.4.2.2}%
+\contentsline {paragraph}{Conclusione.}{42}{section*.20}%
+\contentsline {section}{\numberline {4.3}Controllo di impedenza}{43}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Il dito come sistema massa--molla--smorzatore}{43}{subsection.4.3.1}%
+\contentsline {paragraph}{Impedenza, ammettenza e bilancio di passività.}{43}{section*.21}%
+\contentsline {subsection}{\numberline {4.3.2}Scelta dei parametri}{44}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Risultati}{44}{subsection.4.3.3}%
+\contentsline {paragraph}{Robustezza all'incertezza sull'altezza del tasto.}{44}{section*.22}%
+\contentsline {paragraph}{Smorzamento e urto.}{44}{section*.23}%
+\contentsline {paragraph}{Limiti dell'impedenza.}{45}{section*.24}%
+\contentsline {section}{\numberline {4.4}Controllo ibrido forza/posizione}{45}{section.4.4}%
+\contentsline {paragraph}{Formalismo di Mason e Raibert--Craig: vincoli naturali e artificiali.}{45}{section*.25}%
+\contentsline {subsection}{\numberline {4.4.1}Il controllore di RoboLiszt}{46}{subsection.4.4.1}%
+\contentsline {paragraph}{Fasi.}{46}{section*.26}%
+\contentsline {paragraph}{Leggi.}{46}{section*.27}%
+\contentsline {paragraph}{Frequenza di controllo.}{47}{section*.28}%
+\contentsline {paragraph}{Taratura e validazione.}{47}{section*.29}%
+\contentsline {subsection}{\numberline {4.4.2}Risultati}{47}{subsection.4.4.2}%
+\contentsline {paragraph}{Forza.}{48}{section*.30}%
+\contentsline {paragraph}{Posizione laterale e robustezza.}{48}{section*.31}%
+\contentsline {paragraph}{Tocco dinamico.}{48}{section*.32}%
+\contentsline {paragraph}{Limiti.}{49}{section*.33}%
+\contentsline {section}{\numberline {4.5}Sintesi}{49}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Architettura software e pianificazione}{50}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Architettura del sistema}{50}{section.5.1}%
+\contentsline {paragraph}{Moduli.}{50}{section*.34}%
+\contentsline {paragraph}{Configurazione centralizzata.}{52}{section*.35}%
+\contentsline {paragraph}{Orchestrazione, flusso dei dati e automazione.}{52}{section*.36}%
+\contentsline {paragraph}{Verifiche automatiche.}{52}{section*.37}%
+\contentsline {paragraph}{Integrazione con ROS 2 e Gazebo.}{53}{section*.38}%
+\contentsline {section}{\numberline {5.2}Implementazione computazionale del modello}{54}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Simulazione fisica della tastiera, sintesi audio e rendering 3D}{56}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Modello fisico della tastiera (\texttt {KeyBed})}{56}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Sintesi pianistica acustica (\texttt {PianoSynth})}{56}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Motore di rendering 3D}{57}{subsection.5.3.3}%
+\contentsline {section}{\numberline {5.4}Modello fisico e configurazione URDF}{58}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Dalla convenzione DH all'URDF}{58}{subsection.5.4.1}%
+\contentsline {paragraph}{Parametri inerziali nell'URDF.}{58}{section*.39}%
+\contentsline {subsection}{\numberline {5.4.2}Carrello, giunti e mondo con la tastiera}{58}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Verifica del modello URDF}{59}{subsection.5.4.3}%
+\contentsline {section}{\numberline {5.5}Pianificazione della traiettoria e sequenze musicali}{60}{section.5.5}%
+\contentsline {subsection}{\numberline {5.5.1}Traiettorie nello spazio dei giunti}{60}{subsection.5.5.1}%
+\contentsline {paragraph}{Polinomio cubico ($C^1$).}{60}{section*.40}%
+\contentsline {paragraph}{Profilo trapezoidale di velocità (LSPB).}{60}{section*.41}%
+\contentsline {paragraph}{Polinomio quintico a minimo \textit {jerk} ($C^2$).}{60}{section*.42}%
+\contentsline {paragraph}{Traiettorie per punti intermedi (\textit {via points}).}{61}{section*.43}%
+\contentsline {subsection}{\numberline {5.5.2}Traiettorie nello spazio operativo}{61}{subsection.5.5.2}%
+\contentsline {subsection}{\numberline {5.5.3}Algoritmi di pianificazione musicale}{61}{subsection.5.5.3}%
+\contentsline {paragraph}{Calibrazione della velocità di attraversamento (\texttt {v\_cross}).}{61}{section*.44}%
+\contentsline {paragraph}{Legato continuo e ri-articolazione.}{62}{section*.45}%
+\contentsline {paragraph}{Passaggio del pollice in legato (\texttt {legato\_over=True}).}{62}{section*.46}%
+\contentsline {paragraph}{Spaziatura a ``mano aperta'' e protezione anti-contatto.}{62}{section*.47}%
+\contentsline {paragraph}{Mano sinistra per simmetria.}{62}{section*.48}%
+\contentsline {paragraph}{Coordinazione e anti-collisione a due mani (Task~7).}{62}{section*.49}%
+\contentsline {section}{\numberline {5.6}Definizione dei task applicativi}{64}{section.5.6}%
+\contentsline {subsection}{\numberline {5.6.1}Impostazione comune}{64}{subsection.5.6.1}%
+\contentsline {paragraph}{Sistema di riferimento della tastiera.}{64}{section*.50}%
+\contentsline {paragraph}{Postura di partenza (\textit {ready}).}{64}{section*.51}%
+\contentsline {paragraph}{Profilo base di pressione (Task 2--4).}{64}{section*.52}%
+\contentsline {subsection}{\numberline {5.6.2}Task 1: movimento in spazio libero (gesto di saluto)}{65}{subsection.5.6.2}%
+\contentsline {subsection}{\numberline {5.6.3}Task 2: pressione di un singolo tasto}{66}{subsection.5.6.3}%
+\contentsline {subsection}{\numberline {5.6.4}Task 3: esecuzione di un accordo}{67}{subsection.5.6.4}%
+\contentsline {subsection}{\numberline {5.6.5}Task 4: locomozione del polso e salto d'ottava}{68}{subsection.5.6.5}%
+\contentsline {subsection}{\numberline {5.6.6}Task 5: scala di Do maggiore con passaggio del pollice}{69}{subsection.5.6.6}%
+\contentsline {subsection}{\numberline {5.6.7}Task 6: esecuzione melodica (``Fra Martino'')}{71}{subsection.5.6.7}%
+\contentsline {subsection}{\numberline {5.6.8}Task 7: brano polifonico a due mani (3/4 Andante)}{72}{subsection.5.6.8}%
+\contentsline {subsection}{\numberline {5.6.9}Sintesi dei task applicativi}{74}{subsection.5.6.9}%
+\contentsline {chapter}{\numberline {6}Validazione sperimentale e risultati}{75}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Validazione dei task cinematici e musicali}{75}{section.6.1}%
+\contentsline {subsection}{\numberline {6.1.1}Errore di inseguimento lungo la traiettoria}{75}{subsection.6.1.1}%
+\contentsline {subsection}{\numberline {6.1.2}Regolarità, anti-collisione e validazione musicale (Task~5--7)}{76}{subsection.6.1.2}%
+\contentsline {subsection}{\numberline {6.1.3}Robustezza su obiettivi casuali e verifica automatica}{77}{subsection.6.1.3}%
+\contentsline {section}{\numberline {6.2}Applicazione della dinamica inversa ai task}{78}{section.6.2}%
+\contentsline {subsection}{\numberline {6.2.1}Decomposizione dei contributi dinamici (moto libero)}{78}{subsection.6.2.1}%
+\contentsline {subsection}{\numberline {6.2.2}Dinamica inversa completa con contatto su tutti i sette task}{78}{subsection.6.2.2}%
+\contentsline {section}{\numberline {6.3}Interazione cineto-statica con la tastiera}{80}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Studio comparativo dei controllori di moto e forza}{82}{section.6.4}%
+\contentsline {paragraph}{Risultati principali e sensibilità.}{82}{section*.53}%
+\contentsline {paragraph}{Limiti.}{84}{section*.54}%
+\contentsline {section}{\numberline {6.5}Integrazione con ROS~2 e Gazebo}{84}{section.6.5}%
+\contentsline {paragraph}{Stato della verifica.}{84}{section*.55}%
+\contentsline {chapter}{\numberline {7}Conclusioni e sviluppi futuri}{86}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Traguardi raggiunti}{86}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Limiti architetturali e del lavoro}{87}{section.7.2}%
+\contentsline {paragraph}{Gradi di libertà del polso e limiti di coppia.}{87}{section*.56}%
+\contentsline {paragraph}{Velocità e margini articolari nei task musicali complessi.}{87}{section*.57}%
+\contentsline {paragraph}{Parametri ipotizzati e modello ridotto di controllo.}{87}{section*.58}%
+\contentsline {paragraph}{Tasti neri e simulazione in Gazebo.}{87}{section*.59}%
+\contentsline {section}{\numberline {7.3}Sviluppi futuri}{87}{section.7.3}%
+\contentsline {chapter}{Bibliografia}{89}{chapter*.60}%
+\contentsline {chapter}{Elenco delle figure}{92}{chapter*.61}%
+\contentsline {chapter}{Elenco delle tabelle}{94}{chapter*.62}%

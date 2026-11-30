@@ -1,0 +1,37 @@
+\babel@toc {italian}{}\relax 
+\babel@toc {italian}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Parametri DH della catena del polso ($J_1$--$J_2$).}}{12}{table.2.1}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Parametri DH della catena del mignolo ($J_3$--$J_6$).}}{13}{table.2.2}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Parametri DH della catena dell'anulare ($J_7$--$J_9$).}}{14}{table.2.3}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Parametri DH della catena del medio ($J_{10}$--$J_{12}$).}}{14}{table.2.4}%
+\contentsline {table}{\numberline {2.5}{\ignorespaces Parametri DH della catena dell'indice ($J_{13}$--$J_{15}$).}}{15}{table.2.5}%
+\contentsline {table}{\numberline {2.6}{\ignorespaces Parametri DH della catena del pollice ($J_{16}$--$J_{20}$).}}{16}{table.2.6}%
+\contentsline {table}{\numberline {2.7}{\ignorespaces Analisi del grado di ridondanza per ciascun dito rispetto al compito di posizionamento ($m=3$), con e senza il contributo dei due giunti del polso.}}{23}{table.2.7}%
+\contentsline {table}{\numberline {2.8}{\ignorespaces Indici di manipolabilità nella configurazione di fondo corsa (tasti C4--G4, Task~2). $\sigma _i$ in m/s per rad/s (valori singolari); $w$ in m$^3$/(rad/s)$^3$; $v_z$ massima velocità verticale [m/s per rad/s] ed $f_z$ massima forza verticale [N per N$\cdot $m], dalle~\eqref {eq:vdir}--\eqref {eq:fdir} con $\boldsymbol u=\hat {\boldsymbol z}$.}}{29}{table.2.8}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Parametri del modello a corpi rigidi: sono ipotesi di progetto da sostituire con i dati CAD o con una procedura di identificazione.}}{34}{table.3.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Ellissoide di manipolabilità dinamica dei polpastrelli (polso e dito attivi, coppie normalizzate con $\tau _{\max }$ ipotizzati).}}{36}{table.3.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Inseguimento in spazio libero del polpastrello del medio (modello a corpi rigidi, compensazione di gravità con errore del $15\%$).}}{40}{table.4.1}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Effetto del periodo di controllo sul controllo ibrido del tocco (modello a corpi rigidi, limite di coppia del dito $0{,}25$~N$\cdot $m).}}{47}{table.4.2}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Confronto dei controllori di contatto (forza desiderata $2{,}5$~N; modello a corpi rigidi). Il picco è il massimo della forza durante l'impatto; i valori a regime sono mediati su un intervallo di tenuta senza rilascio.}}{47}{table.4.3}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Robustezza del controllo ibrido (forza desiderata $2{,}5$~N, $\omega _n=100$~rad/s in $x$--$y$): variazioni dell'errore sul modello di gravità, della rigidezza del tasto e dito diverso da quello di taratura.}}{48}{table.4.4}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Moduli principali dell'architettura Python di \textit {RoboLiszt}.}}{51}{table.5.1}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Coerenza dell'URDF generato con il modello DH e con il modello inerziale (25 configurazioni casuali, carrello compreso).}}{59}{table.5.2}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Parametri geometrici e di compito. Le dita più corte (pollice, mignolo) suonano più vicino al bordo anteriore del tasto.}}{64}{table.5.3}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Task~2: pressione di un singolo tasto con ciascun dito (durata $1{,}945$~s).}}{66}{table.5.4}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Task~3: confronto tra le varianti dell'accordo. Senza vincolo unilaterale, indice e anulare scendono a $-18{,}5$~mm premendo involontariamente D4 e F4.}}{67}{table.5.5}%
+\contentsline {table}{\numberline {5.6}{\ignorespaces Sintesi cinematica dei sette task applicativi di \textit {RoboLiszt} (valori da \texttt {data/metrics.json}). Nel Task~4 l'errore riportato è l'errore di atterraggio del carrello dopo il volo.}}{74}{table.5.6}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Errore di inseguimento dei polpastrelli lungo la traiettoria completa di pressione.}}{76}{table.6.1}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Metriche di validazione cinematica, musicale e anti-collisione per i Task~5, 6 e 7 (\texttt {data/metrics.json}).}}{76}{table.6.2}%
+\contentsline {table}{\numberline {6.3}{\ignorespaces Decomposizione RMS delle coppie in moto libero (senza carico di contatto) sui giunti attivi e quota gravitazionale $\mathrm {RMS}_g/(\mathrm {RMS}_g+\mathrm {RMS}_i+\mathrm {RMS}_c)$.}}{78}{table.6.3}%
+\contentsline {table}{\numberline {6.4}{\ignorespaces Coppie di picco sui giunti del polso e forze del carrello in moto libero (peso statico della mano: $4{,}2$~N).}}{78}{table.6.4}%
+\contentsline {table}{\numberline {6.5}{\ignorespaces Dinamica inversa completa con reazioni di contatto su tutti i sette task (\texttt {scripts/dynamics\_task.py}). Utilizzazione normalizzata rispetto ai limiti ipotizzati ($1{,}0$~N$\cdot $m polso, $0{,}1$~N$\cdot $m dita; $1{,}0 =$ al limite).}}{79}{table.6.5}%
+\contentsline {table}{\numberline {6.6}{\ignorespaces Coppie di compensazione ai giunti per il tocco del medio. La coppia gravitazionale massima sui giunti attivi è circa $221$~mN$\cdot $m; $J_1$ è sempre nulla perché forza e asse sono entrambi verticali.}}{82}{table.6.6}%
+\contentsline {table}{\numberline {6.7}{\ignorespaces Prestazioni del controllore ibrido nello studio comparativo sui tre profili dinamici (modello a corpi rigidi ridotto, banda laterale $100$~rad/s). Con $\tau _{\max }=0{,}1$~N$\cdot $m il dito satura in ff.}}{83}{table.6.7}%
+\contentsline {table}{\numberline {6.8}{\ignorespaces Protocollo di validazione previsto in ROS~2/Gazebo (prove non ancora eseguite).}}{85}{table.6.8}%
+\addvspace {10\p@ }
