@@ -224,4 +224,4 @@ gazebo/worlds/piano.sdf
 gazebo/meshes/*.obj
 
 # LaTeX Project
-docs/.buid/*
+docs/.build/
