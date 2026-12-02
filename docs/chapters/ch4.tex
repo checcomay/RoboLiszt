@@ -299,7 +299,7 @@ Quando si impone $\boldsymbol{M}_d\neq\boldsymbol{\Lambda}$ (rimodellamento dell
 \subsection{Scelta dei parametri}
 
 La rigidezza $K_d$ fissa la sensibilità della forza all'errore di posizione.
-Combinando $K_d$ con la rigidezza del tasto, la~\eqref{eq:keq} dà $\partial F/\partial z_d=K_dk_e/(K_d+k_e)$: con $K_d=100$~N/m la sensibilità è $75$~N/m ($0{,}075$~N/mm) contro i $225$~N/m del controllo rigido da $1000$~N/m prima del fondo corsa, e soprattutto non cresce di un ordine di grandezza al fondo corsa.
+Combinando $K_d$ con la rigidezza del tasto, la~\eqref{eq:keq} dà $\partial F/\partial z_d=K_dk_e/(K_d+k_e)$: con $K_d=100$~N/m la sensibilità è $75$~N/m ($0{,}075$~N/mm) contro i $231$~N/m del controllo rigido da $1000$~N/m prima del fondo corsa, e soprattutto non cresce di un ordine di grandezza al fondo corsa.
 Per ottenere una forza $F_d$ il riferimento è posto in una posizione \emph{virtuale} oltre la superficie, $z_d=-\delta-F_d/K_d$ con $\delta$ la penetrazione di equilibrio nel tasto.
 Lo smorzamento è dimensionato sul contatto, $D_d=2\zeta\sqrt{(K_d+k_e)\Lambda_{zz}}$, con $\Lambda_{zz}$ componente verticale dell'inerzia operativa.
 
@@ -495,7 +495,7 @@ La Tabella~\ref{tab:ctrl_compare} confronta i quattro controllori sulla stessa p
 \end{figure}
 
 \paragraph{Tocco dinamico.}
-Con i tre profili dinamici dello studio comparativo dei controllori (Tabella~\ref{tab:touch} nel Capitolo~\ref{ch:risultati}) (Tabella~\ref{tab:touch} nel Capitolo~\ref{ch:risultati}) la velocità d'impatto segue quella di avvicinamento e la forza di picco cresce con il profilo ($1{,}04$, $2{,}60$ e $5{,}18$~N per forze desiderate di $1$, $2{,}5$ e $5$~N).
+Con i tre profili dinamici dello studio comparativo dei controllori (Tabella~\ref{tab:touch} nel Capitolo~\ref{ch:risultati}) la velocità d'impatto segue quella di avvicinamento e la forza di picco cresce con il profilo ($1{,}04$, $2{,}60$ e $5{,}18$~N per forze desiderate di $1$, $2{,}5$ e $5$~N).
 Il tocco ff richiede una coppia al giunto del dito maggiore di quella nominale ($0{,}1$~N$\cdot$m): con il limite nominale il dito satura e la forza non raggiunge il riferimento, e la prova ff è stata eseguita con un limite di $0{,}25$~N$\cdot$m (Sezione~\ref{sec:val_controllo}).
 L'andamento temporale è in Figura~\ref{fig:touch}.
 
