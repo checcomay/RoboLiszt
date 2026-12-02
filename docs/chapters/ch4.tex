@@ -47,13 +47,8 @@ In tutti gli schemi nello spazio dei giunti, tuttavia, poiché $\delta\boldsymbo
 In uno schema puramente decentralizzato, l'equazione del moto~\eqref{eq:lagrange} viene riscritta per il singolo giunto $i$-esimo isolando la componente inerziale diagonale media $\bar{m}_{ii}$ e confinando tutti gli effetti di accoppiamento non lineare in un disturbo equivalente $d_i$:
 \begin{equation}
     \begin{gathered}
-        \bar{m}_{ii}\,\ddot{q}_i + f_{v,i}\,\dot{q}_i + d_i(\boldsymbol{q},\dot{\boldsymbol{q}},\ddot{\boldsymbol{q}}) = \tau_i \\[4pt]
-        \begin{aligned}
-            d_i &= \bigl(m_{ii}(\boldsymbol{q}) - \bar{m}_{ii}\bigr)\ddot{q}_i
-             + \sum_{j \neq i} m_{ij}(\boldsymbol{q})\ddot{q}_j \\
-            &\quad + \sum_{j=1}^{n} c_{ij}(\boldsymbol{q}, \dot{\boldsymbol{q}})\dot{q}_j
-             + g_i(\boldsymbol{q})
-        \end{aligned}
+        \bar{m}_{ii}\,\ddot{q}_i + f_{v,i}\,\dot{q}_i + d_i(\boldsymbol{q},\dot{\boldsymbol{q}},\ddot{\boldsymbol{q}}) = \tau_i \\[2pt]
+        d_i = \big(m_{ii}(\boldsymbol{q})-\bar{m}_{ii}\big)\ddot{q}_i + \sum_{j\neq i} m_{ij}(\boldsymbol{q})\ddot{q}_j + \sum_{j=1}^n c_{ij}(\boldsymbol{q},\dot{\boldsymbol{q}})\dot{q}_j + g_i(\boldsymbol{q})
     \end{gathered}
 \end{equation}
 Nei manipolatori industriali dotati di elevati rapporti di riduzione $k_{r,i}$, il disturbo $d_i$ riportato all'asse motore risulta attenuato di un fattore $1/k_{r,i}$ e l'inerzia riflessa è dominata dal rotore, rendendo efficaci regolatori locali PD/PID indipendenti. In una mano antropomorfa leggera come \textit{RoboLiszt}, dove gli accoppiamenti tra polso e falangi e la coppia gravitazionale incidono in modo sostanziale, il controllo decentralizzato rimane adeguato soltanto per moti lenti in spazio libero (Task~1), mentre la regolazione accurata richiede compensazione centralizzata.
