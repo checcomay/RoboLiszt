@@ -1,0 +1,448 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% --- Lingua e codifica ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+
+% --- Matematica, tabelle, grafica ---
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+% Percorsi relativi rispetto a docs/
+\graphicspath{{images/}}
+\newcommand{\videodir}{videos} % cambia in "video" se la cartella e' docs/video/
+
+% --- Tema e palette accademica ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\definecolor{RLNavy}{RGB}{20,48,84}
+\definecolor{RLTeal}{RGB}{0,115,130}
+\definecolor{RLLight}{RGB}{240,245,250}
+
+\setbeamercolor{structure}{fg=RLNavy}
+\setbeamercolor{palette primary}{bg=RLNavy,fg=white}
+\setbeamercolor{palette secondary}{bg=RLTeal,fg=white}
+\setbeamercolor{palette tertiary}{bg=RLNavy!85!black,fg=white}
+\setbeamercolor{frametitle}{bg=RLNavy,fg=white}
+\setbeamercolor{block title}{bg=RLNavy,fg=white}
+\setbeamercolor{block body}{bg=RLLight,fg=black}
+\setbeamercolor{block title alerted}{bg=RLTeal,fg=white}
+\setbeamercolor{block body alerted}{bg=RLTeal!8!white,fg=black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+
+% --- Macro per miniatura cliccabile che apre il video MP4 ---
+% Uso: \videocard{nome_file.mp4}{percorso/miniatura.png}{width}{Didascalia}
+\newcommand{\videocard}[4]{%
+    \href{run:\videodir/#1}{%
+        \begin{tikzpicture}
+            \node[inner sep=0pt, draw=RLTeal, line width=1pt] (img) {%
+                \includegraphics[width=#3]{#2}%
+            };
+            \node[fill=RLNavy, fill opacity=0.82, text opacity=1,
+                  text=white, font=\scriptsize\bfseries,
+                  rounded corners=2pt, inner sep=2.5pt,
+                  anchor=south east] at ([xshift=-3pt,yshift=3pt]img.south east)
+                  {$\blacktriangleright$ Video: #4};
+        \end{tikzpicture}%
+    }%
+}
+
+% --- Metadati frontespizio ---
+\title[RoboLiszt — 20/40 DoF Piano Hand]{%
+    \textbf{RoboLiszt}\\
+    \large Modellazione, Pianificazione e Controllo di una Mano Antropomorfa per l'Esecuzione Pianistica%
+}
+\subtitle{Progetto del corso di Fondamenti di Robotica}
+\author[F. Maggio]{Francesco Maggio}
+\institute[UniSalento]{%
+    Laurea Magistrale in Ingegneria Informatica\\
+    Università del Salento%
+}
+\date{A.A. 2025/2026}
+
+\titlegraphic{%
+    \includegraphics[height=1.35cm]{public/unisalento_logo.png}%
+}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1 — TITOLO
+% ============================================================================
+\begin{frame}[plain]
+    \titlepage
+    \vspace{-0.5cm}
+    \centering
+    \footnotesize\texttt{\href{https://github.com/checcomay/RoboLiszt}{https://github.com/checcomay/RoboLiszt}}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2 — MOTIVAZIONE E CONTESTO
+% ============================================================================
+\begin{frame}{Motivazione: il pianoforte come benchmark robotico}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.58\textwidth}
+        \begin{block}{Perché l'esecuzione pianistica?}
+            \begin{itemize}
+                \item \textbf{Spazio operativo discreto e noto:} tasti bianchi da $23{,}5\text{ mm}$, corsa verticale $\delta = 8\text{ mm}$.
+                \item \textbf{Topologia ad albero:} catene aperte ramificate accoppiate su un polso condiviso.
+                \item \textbf{Contatto intermittente e tocco:} alternanza tra moto libero e pressione con forza e velocità controllate.
+            \end{itemize}
+        \end{block}
+        \vspace{0.2cm}
+        \begin{alertblock}{Approccio \textit{Model-Based} vs \textit{Data-Driven}}
+            A differenza di framework basati su Deep RL (\textit{RoboPianist}), \textbf{RoboLiszt} è interamente analitico: cinematica DH, Jacobiano, DLS, dinamica RNEA e controllo nello spazio operativo.
+        \end{alertblock}
+
+        \column{0.39\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{public/robotic_hand_plays_piano.jpeg}\\[0.2cm]
+        \includegraphics[width=\linewidth]{public/robopianist.png}\\
+        {\tiny Riferimento allo stato dell'arte: \textit{RoboPianist} (MuJoCo).}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3 — ARCHITETTURA CINEMATICA (20 DoF)
+% ============================================================================
+\begin{frame}{Architettura cinematica: catena ramificata a 20 DoF}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.48\textwidth}
+        \textbf{20 giunti rotoidali} (convenzione DH standard in \texttt{robot.yaml}):
+        \begin{itemize}
+            \item \textbf{Polso ($J_1,J_2$ — 2 DoF):} nodo di diramazione (deviazione + flesso-estensione), condiviso da tutte le dita.
+            \item \textbf{Anulare, Medio, Indice (3 DoF ciascuno):} 1 abduzione ($\alpha=-\frac{\pi}{2}$) + 2 flessioni.
+            \item \textbf{Mignolo ($J_3$--$J_6$ — 4 DoF):} abduzione estesa per accordi larghi.
+            \item \textbf{Pollice ($J_{16}$--$J_{20}$ — 5 DoF):} cambi di piano $\pm\frac{\pi}{2}$ per opposizione e \textit{thumb-under}.
+        \end{itemize}
+        \vspace{0.15cm}
+        \[
+            {}^0\boldsymbol{T}_{E_k}(\boldsymbol{q}) = {}^0\boldsymbol{T}_2 \!\left(\prod_{i\in\mathcal{I}_k} {}^{\pi(i)}\boldsymbol{T}_i(q_i)\right) {}^{i_{\rm end}}\boldsymbol{T}_{E_k}
+        \]
+
+        \column{0.50\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{public/joints_chain.png}\\[0.15cm]
+        \includegraphics[width=0.62\linewidth]{kinematics/robot_static.png}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4 — SPAZIO DEI GIUNTI E SPAZIO DI LAVORO
+% ============================================================================
+\begin{frame}{Spazio dei giunti e spazio di lavoro raggiungibile}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{workspace/joint_space_limits.png}\\
+        {\scriptsize Limiti articolari $q_i$ e angoli effettivi $\vartheta_i=q_i+\vartheta_{i,0}$.}
+
+        \column{0.56\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{workspace/workspace_projections.png}\\
+        {\scriptsize Proiezioni ortogonali del \textit{workspace} (campionamento Monte Carlo).}
+    \end{columns}
+    \vspace{0.15cm}
+    \begin{itemize}
+        \item \textbf{Dita centrali:} volumi sovrapposti e regolari; \textbf{mignolo:} ampia copertura laterale esterna.
+        \item \textbf{Pollice:} volume trasversale che interseca indice e medio $\Rightarrow$ prerequisito geometrico per il \textit{thumb-under}.
+    \end{itemize}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5 — CINEMATICA DIFFERENZIALE E IK MULTI-CATENA
+% ============================================================================
+\begin{frame}{Jacobiano ad albero e Cinematica Inversa DLS multi-catena}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.47\textwidth}
+        \begin{itemize}
+            \item \textbf{5 Jacobiani geometrici sparsi} $\boldsymbol{J}_k \in \mathbb{R}^{6\times 20}$ (colonne non nulle solo per $i\in\Omega_k$; verifica numerica $<10^{-11}$).
+            \item \textbf{DLS adattativo + nucleo + pesatura:}
+            \[
+                \Delta\boldsymbol{q} = \boldsymbol{J}^{\#}_W\boldsymbol{e}_{\rm tot} + \big(\boldsymbol{I}-\boldsymbol{J}^{\#}_W\boldsymbol{J}_{\rm tot}\big)\Delta\boldsymbol{q}_0
+            \]
+            \[
+                \boldsymbol{J}^{\#}_W = \boldsymbol{W}^{-1}\boldsymbol{J}^\top\!\big(\boldsymbol{J}\boldsymbol{W}^{-1}\boldsymbol{J}^\top + \lambda^2(\|\boldsymbol{e}\|)\boldsymbol{I}\big)^{-1}
+            \]
+            \item \textbf{Insieme attivo:} congelamento limiti articolari e \textbf{vincoli unilaterali} $z_{e,j}\ge z_{\min}$ (\texttt{floors}) sulle dita ferme.
+            \item \textbf{Benchmark 100 target casuali (3 dita):} $100\%$ convergenza entro $0{,}1\text{ mm}$, media $19{,}2$ iterazioni ($11{,}6\text{ ms}$).
+        \end{itemize}
+
+        \column{0.51\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{kinematics/ik_convergence.png}\\
+        {\scriptsize Convergenza logaritmica DLS: \textit{cold start} vs \textit{warm start} (sinistra) e 100 target casuali (destra).}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6 — STATICA ED ELLISSOIDI DI MANIPOLABILITA'
+% ============================================================================
+\begin{frame}{Dualità cineto-statica ed ellissoidi di manipolabilità}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.52\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{analysis/ellipsoids_middle.png}\\[0.15cm]
+        \includegraphics[width=\linewidth]{analysis/vertical_transmission.png}
+
+        \column{0.46\textwidth}
+        \textbf{Dualità cineto-statica:} $\boldsymbol{\tau} = \boldsymbol{J}_P^\top(\boldsymbol{q})\,\boldsymbol{F}_e$
+        \begin{itemize}
+            \item \textbf{Velocità vs Forza:} stessi assi principali, semiassi reciproci ($\sigma_i$ vs $1/\sigma_i$).
+            \item \textbf{Dinamico normalizzato:} $\boldsymbol{G}=\boldsymbol{J}_P\boldsymbol{M}_a^{-1}\boldsymbol{T}_{\max}$ $\Rightarrow$ $a_{\max,z}\in[58,171]\text{ m/s}^2 \gg g$.
+        \end{itemize}
+        \vspace{0.15cm}
+        \begin{alertblock}{Risultato strutturale chiave}
+            A fondo corsa il \textbf{solo dito} (polso fisso) è vicino a una \textbf{singolarità di confine verticale}: $v_z$ scende di $\sim 10\times$ ($0{,}006\text{--}0{,}012$ vs $0{,}06\text{--}0{,}10\text{ m/s}$ per rad/s).\\
+            $\Rightarrow$ Il polso deve partecipare e assorbe il \textbf{96\%} della coppia di contatto su $J_2$.
+        \end{alertblock}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7 — MODELLAZIONE DINAMICA
+% ============================================================================
+\begin{frame}{Modellazione dinamica: Lagrange e Newton--Eulero ricorsivo}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.50\textwidth}
+        \begin{block}{Formulazione di Lagrange (proprietà strutturali)}
+            \[
+                \boldsymbol{M}(\boldsymbol{q})\ddot{\boldsymbol{q}} + \boldsymbol{C}(\boldsymbol{q},\dot{\boldsymbol{q}})\dot{\boldsymbol{q}} + \boldsymbol{F}_v\dot{\boldsymbol{q}} + \boldsymbol{g}(\boldsymbol{q}) = \boldsymbol{\tau} + \boldsymbol{J}_P^\top\boldsymbol{F}_{\rm ext}
+            \]
+            \begin{itemize}
+                \item $\boldsymbol{M}(\boldsymbol{q}) = \boldsymbol{M}^\top \succ \boldsymbol{0}$, $\dot{\boldsymbol{M}}-2\boldsymbol{C}$ antisimmetrica.
+                \item Usata per analisi di stabilità e spazio operativo.
+            \end{itemize}
+        \end{block}
+        \vspace{0.15cm}
+        \begin{block}{Ricorsione di Newton--Eulero (RNEA, $O(n)$)}
+            \begin{itemize}
+                \item \textbf{Avanti:} cinematica dalla radice alle foglie ($\ddot{\boldsymbol{o}}_0 = \boldsymbol{a}_b - \boldsymbol{g}_0$).
+                \item \textbf{Indietro:} somma automatica sul nodo $J_2$ dei 5 rami $\sum_{j\in\mathcal{C}(i)} \boldsymbol{f}_j$.
+                \item Restituisce direttamente la forza del carrello $\boldsymbol{f}_1$.
+            \end{itemize}
+        \end{block}
+
+        \column{0.48\textwidth}
+        \textbf{Modello a corpi rigidi} ($m_{\rm tot}=0{,}43\text{ kg}$):
+        \begin{itemize}
+            \item $\boldsymbol{g}=\partial\mathcal{U}/\partial\boldsymbol{q}$ verificato a $7\cdot 10^{-12}\text{ N}\cdot\text{m}$.
+            \item Conservazione energia RK4: $\Delta E = 7{,}8~\mu\text{J}$ su $0{,}3\text{ s}$.
+            \item Limiti nominali ipotizzati: $1{,}0\text{ N}\cdot\text{m}$ (polso), $0{,}1\text{ N}\cdot\text{m}$ (dita).
+        \end{itemize}
+        \vspace{0.15cm}
+        \begin{alertblock}{Malcondizionamento di $\boldsymbol{M}(\boldsymbol{q})$}
+            Autovalori da $4{,}4\cdot 10^{-3}$ (polso) a $6{,}4\cdot 10^{-8}\text{ kg}\cdot\text{m}^2$ (falangi distali):
+            \begin{itemize}
+                \item guadagni scalati con l'inerzia operativa $\boldsymbol{\Lambda}$;
+                \item periodo di controllo obbligatorio $\le 1\text{ ms}$ ($1\text{ kHz}$).
+            \end{itemize}
+        \end{alertblock}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8 — CONTROLLO DEL MOTO E DELL'INTERAZIONE
+% ============================================================================
+\begin{frame}{Studio comparativo dei controllori: moto libero e impedenza}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{control/ctrl_position_contact.png}\\
+        {\scriptsize \textbf{Sola posizione:} oltre $8\text{ mm}$ la pendenza esplode ($1{,}4\text{ N/mm}$). Con $\pm 2\text{ mm}$ di errore sul tasto: $F\in[1{,}97;\,4{,}32]\text{ N}$.}
+
+        \column{0.50\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{control/ctrl_impedance.png}\\
+        {\scriptsize \textbf{Impedenza ($K_d=100\text{ N/m}$):} riduce di $3\times$ la sensibilità ($\pm 8\%$). La variante \textit{contact-aware} ($\dot{z}_d\to 0$) abbatte il picco d'urto.}
+    \end{columns}
+    \vspace{0.15cm}
+    \begin{itemize}
+        \item \textbf{Spazio giunti vs Spazio operativo (Khatib):} equivalenti in volo (RMS $\approx 1\text{ mm}$ a $\omega_n=40\text{ rad/s}$), ma lo spazio operativo usa il proiettore dinamicamente consistente $\boldsymbol{N}^\top = \boldsymbol{I}-\boldsymbol{J}_P^\top\bar{\boldsymbol{J}}_P^\top$ e si estende al contatto.
+        \item \textbf{Impedenza ($\boldsymbol{M}_d=\boldsymbol{\Lambda}$):} preserva la passività senza misura di forza, ma non regola esattamente $F_d$ a regime.
+    \end{itemize}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9 — CONTROLLO IBRIDO FORZA/POSIZIONE
+% ============================================================================
+\begin{frame}{Controllo ibrido forza/posizione e profili di tocco}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.44\textwidth}
+        \textbf{Formalismo di Mason / Raibert--Craig:}
+        \[
+            \boldsymbol{F} = \boldsymbol{S}\,\boldsymbol{F}_{\rm pos} + (\boldsymbol{I}-\boldsymbol{S})\,\boldsymbol{F}_{\rm for}, \quad \boldsymbol{S}=\mathrm{diag}(1,1,0)
+        \]
+        \begin{itemize}
+            \item $x,y$ in posizione ($\omega_n=100\text{ rad/s}$), $z$ in forza con PI + smorzamento attivo $-c_f\dot{z}$ (essenziale per Routh--Hurwitz sul fondo corsa da $8000\text{ N/m}$).
+            \item \textbf{Robustezza:} $F=2{,}53\text{ N}$ invariata per $\pm 2\text{ mm}$ su $z_s$, $\pm 30\%$ su rigidezza e $30\%$ errore gravità; deriva laterale $\le 1{,}8\text{ mm}$.
+            \item \textbf{Profili \textit{pp} / \textit{mf} / \textit{ff}:} errore RMS in tenuta $4{,}3\% / 3{,}7\% / 1{,}8\%$ (\textit{ff} richiede $\tau_{\max}\ge 0{,}19\text{ N}\cdot\text{m}$ su $J_{11}$).
+        \end{itemize}
+
+        \column{0.54\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{task5_rigid/task5_rigid_force_comparison.png}\\[0.1cm]
+        \includegraphics[width=0.95\linewidth]{control/ctrl_hybrid_lateral.png}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10 — ARCHITETTURA SOFTWARE E PIANIFICAZIONE MUSICALE
+% ============================================================================
+\begin{frame}{Architettura software, pianificazione e sintesi audio}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.47\textwidth}
+        \textbf{Pipeline Python modulare (\texttt{Makefile} incrementale):}
+        \begin{itemize}
+            \item \textbf{Sorgente unica:} \texttt{robot.yaml} + \texttt{registry.py} $\to$ \texttt{.npz} + \texttt{metrics.json}.
+            \item \textbf{Tastiera fisica (\texttt{KeyBed}, 2 kHz):} 1-DoF fino a 10 polpastrelli, soglie con isteresi $\to$ MIDI velocity.
+            \item \textbf{Audio (\texttt{PianoSynth}):} parziali inarmonici $f_n = n f_0\sqrt{1+Bn^2}$, filtro feltro, tricordo unisono.
+            \item \textbf{Rendering 3D (\texttt{renderer.py}):} vista lato pianista (gravi a sx, acute a dx), tasti neri grafici, \texttt{Scene3D} bimanuale.
+        \end{itemize}
+
+        \column{0.51\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{planning/trajectory_profiles.png}\\[0.15cm]
+        \begin{block}{Algoritmi musicali (\texttt{sequence.py})}
+            \scriptsize
+            \begin{itemize}
+                \item Profilo quintico $C^2$ calibrato su $v_{\rm cross}$ via Newton--Raphson.
+                \item Legato continuo (\texttt{release\_lag} $=20\text{ ms}$) e ri-articolazione ($0{,}20\text{ s}$).
+                \item \textbf{Passaggio del pollice:} torsione polso $J_1$ ($\pm 15^\circ$) + carrello in 2 fasi.
+                \item \textbf{Mano aperta} (\texttt{open\_hold}, \texttt{min\_finger\_gap}) + mano sinistra via \texttt{mirror=True}.
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11 — TASK 1–4 (CON VIDEO)
+% ============================================================================
+\begin{frame}{Task 1--4: dal moto libero al salto d'ottava}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.52\textwidth}
+        \begin{itemize}
+            \item \textbf{Task 1 (Saluto, $5{,}0\text{ s}$):} spazio giunti, margine $18^\circ$, calo atteso $\sigma_{\min}=0{,}011$ a polso sollevato ($-65^\circ$).
+            \item \textbf{Task 2 (Singolo tasto, C4--G4):} errore $0{,}068\text{--}0{,}080\text{ mm}$, dita ferme $\ge 7{,}9\text{ mm}$.
+            \item \textbf{Task 3 (Triade C4--E4--G4 + varianti):} errore $0{,}077\text{ mm}$.\\
+            \emph{Ablazione senza \texttt{floors}:} indice e anulare affondano di $-18{,}5\text{ mm}$ $\Rightarrow$ urti distruttivi fino a \textbf{89,9 N}!
+            \item \textbf{Task 4 (Salto d'ottava, $164{,}5\text{ mm}$):} il solo polso copre max \textbf{3 tasti}; il carrello olonomo a 3 assi atterra con errore $0{,}28\text{ mm}$.
+        \end{itemize}
+        \vspace{0.1cm}
+        \centering
+        \includegraphics[width=0.96\linewidth]{tasks/task4_octave_jump.png}
+
+        \column{0.46\textwidth}
+        \centering
+        \videocard{task3_chord_C4E4G4.mp4}{hand/chord_views.png}{0.88\linewidth}{Task 3 — Triade}\\[0.22cm]
+        \videocard{task4_octave_jump_7.mp4}{tasks/task4_octave_jump_7_t1.80.png}{0.88\linewidth}{Task 4 — Salto d'ottava}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12 — TASK 5 E TASK 6 (CON VIDEO)
+% ============================================================================
+\begin{frame}{Task 5 e Task 6: scala con \textit{thumb-under} e ``Fra Martino''}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.49\textwidth}
+        \textbf{Task 5 — Scala di Do maggiore (sx e dx, 60 BPM)}
+        \begin{itemize}\scriptsize
+            \item $15/15$ note in legato ($18{,}07\text{ s}$), simmetria esatta sx/dx.
+            \item Errore max $0{,}087\text{ mm}$, torsione polso $15{,}0^\circ$, 4 shift (max $47\text{ mm}$).
+            \item \textbf{0 contatti spuri}, \textit{clearance} pollice $\ge 30{,}2\text{ mm}$.
+        \end{itemize}
+        \centering
+        \videocard{task5_scale_left.mp4}{tasks/task5_scale_left_t5.59.png}{0.92\linewidth}{Task 5 — Scala sx}\\[0.12cm]
+        \includegraphics[width=0.92\linewidth]{tasks/task5_scale_left_keys.png}
+
+        \column{0.49\textwidth}
+        \textbf{Task 6 — ``Fra Martino'' (dx, 88 BPM, 32 note)}
+        \begin{itemize}\scriptsize
+            \item Durata $23{,}85\text{ s}$, crome rapide a mano aperta + salto finale $70{,}5\text{ mm}$.
+            \item Errore max $0{,}082\text{ mm}$, margine $12{,}4^\circ$, separazione $\ge 23{,}47\text{ mm}$.
+            \item \textbf{0 contatti accidentali} (quota idle min $19{,}79\text{ mm}$).
+        \end{itemize}
+        \centering
+        \videocard{task6_fra_martino.mp4}{tasks/task6_fra_martino_t12.00.png}{0.92\linewidth}{Task 6 — Fra Martino}\\[0.12cm]
+        \includegraphics[width=0.92\linewidth]{tasks/task6_fra_martino_keys.png}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 13 — TASK 7 (40 DoF) E DINAMICA INVERSA GLOBALE
+% ============================================================================
+\begin{frame}{Task 7 (40 DoF bimanuale) e dinamica inversa globale}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.49\textwidth}
+        \textbf{Task 7 — Duetto 3/4 Andante (108 BPM, 11 battute)}
+        \begin{itemize}\scriptsize
+            \item \textbf{40 DoF} su 2 carrelli sincronizzati, \textbf{103 note} (55 sx valzer + 48 dx melodia/accordi) in $21{,}27\text{ s}$.
+            \item Errore max $\mathbf{0{,}018\text{ mm}}$, \textbf{0} contatti spuri, \textbf{0} fallback IK.
+            \item \textit{Clearance} minima mano--mano: $\mathbf{40{,}88\text{ mm}}$.
+        \end{itemize}
+        \centering
+        \videocard{task7_duet.mp4}{tasks/task7_duet_keys.png}{0.96\linewidth}{Task 7 — Duetto 2 mani}\\[0.1cm]
+        {\tiny Clicca sul grafico per lanciare il rendering 3D sincronizzato con audio.}
+
+        \column{0.49\textwidth}
+        \textbf{Dinamica inversa con contatto (Task 1--7)}
+        \vspace{0.08cm}
+        \centering
+        {\scriptsize
+        \begin{tabular}{@{}lcccc@{}}
+            \toprule
+            Task & Polso & Dita & $P_{\max}$ [W] & $F_{\rm carr}$ [N] \\
+            \midrule
+            2 -- Medio & 0,25 & 0,88 & 0,43 & 4,59 \\
+            3 -- Triade & 0,44 & 1,52 & 0,63 & 4,59 \\
+            4 -- Salto 8ª & 0,44 & 1,52 & 0,63 & 6,64 \\
+            5 -- Scala sx & 0,79 & \textbf{3,25} & 7,51 & 7,14 \\
+            6 -- Fra Mart. & 0,31 & 1,59 & 2,73 & 4,98 \\
+            7 -- Duetto & 0,77 & 1,73 & 7,87 & 8,26 \\
+            \bottomrule
+        \end{tabular}}\\[0.15cm]
+        \includegraphics[width=0.96\linewidth]{tasks/task5_scale_left_dynamics.png}\\
+        {\tiny Indicazione progettuale: servono micro-attuatori digitali da $0{,}25\text{--}0{,}35\text{ N}\cdot\text{m}$.}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 14 — CONCLUSIONI, LIMITI E SVILUPPI FUTURI
+% ============================================================================
+\begin{frame}{Conclusioni, limiti e sviluppi futuri}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.49\textwidth}
+        \begin{block}{Traguardi raggiunti}
+            \begin{itemize}
+                \item Modello analitico completo a 20/40 DoF (DH, Jacobiano, DLS, RNEA, controllo ibrido).
+                \item \textbf{7 task validati} fino al duetto bimanuale con \texttt{KeyBed} 2 kHz, \texttt{PianoSynth} e rendering 3D.
+                \item \textbf{59 test automatici} (\texttt{pytest}: 55 superati localmente, 4 opzionali).
+                \item Generatore URDF/SDF per ROS~2/Gazebo verificato entro $10^{-9}$.
+            \end{itemize}
+        \end{block}
+
+        \column{0.49\textwidth}
+        \begin{alertblock}{Limiti e sviluppi futuri}
+            \begin{itemize}
+                \item \textbf{Limiti:} inerzie e limiti di coppia ipotizzati; picchi di velocità in Task 5/7 ($37{,}7\text{--}41{,}2\text{ rad/s}$); soli tasti bianchi; pacchetto Gazebo non ancora eseguito.
+                \item \textbf{Prossimi passi:}
+                \begin{itemize}\scriptsize
+                    \item validazione fisica in Gazebo Harmonic;
+                    \item controllo ibrido su tutti i 20/40 DoF durante i brani;
+                    \item tasti neri, MIDI generico e sostituzione del carrello con un braccio robotico reale.
+                \end{itemize}
+            \end{itemize}
+        \end{alertblock}
+    \end{columns}
+    \vspace{0.35cm}
+    \centering
+    \textbf{Grazie per l'attenzione!} \quad $|$ \quad
+    \texttt{\href{https://github.com/checcomay/RoboLiszt}{github.com/checcomay/RoboLiszt}}
+\end{frame}
+
+\end{document}
